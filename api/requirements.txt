@@ -1,0 +1,4 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+# The LLM SDK (Gemini first, Anthropic later) gets added in Step 2.
