@@ -1,0 +1,70 @@
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+
+export interface TabItem<T extends string> {
+  id: T
+  label: ReactNode
+}
+
+interface TabsProps<T extends string> {
+  label: string
+  items: TabItem<T>[]
+  value: T
+  onChange: (value: T) => void
+  idPrefix: string
+}
+
+// A real tablist: arrow keys / Home / End move between tabs. 2x2 grid below sm, one row from sm up.
+export default function Tabs<T extends string>({ label, items, value, onChange, idPrefix }: TabsProps<T>) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = items.length - 1
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? index === last ? 0 : index + 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? index === 0 ? last : index - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? last
+              : null
+    if (next === null) return
+    e.preventDefault()
+    onChange(items[next].id)
+    refs.current[next]?.focus()
+  }
+
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className="grid grid-cols-2 gap-1 rounded-option border border-line bg-surface-sunken p-1 sm:grid-cols-4"
+    >
+      {items.map((item, i) => {
+        const selected = item.id === value
+        return (
+          <button
+            key={item.id}
+            ref={(el) => {
+              refs.current[i] = el
+            }}
+            type="button"
+            role="tab"
+            id={`${idPrefix}-tab-${item.id}`}
+            aria-selected={selected}
+            aria-controls={`${idPrefix}-panel`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(item.id)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            className={`min-h-control rounded-sm px-3 text-sm font-medium transition-colors ${
+              selected ? 'bg-surface-raised text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg'
+            }`}
+          >
+            {item.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}

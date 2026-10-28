@@ -1,12 +1,20 @@
 import type { Mode } from '../types.ts'
+import Tabs from './ui/Tabs.tsx'
 
 interface ModePickerProps {
   mode: Mode
   onChange: (mode: Mode) => void
 }
 
-// TODO (Step 3): one card/tab per mode (MCQ, Text, Native language, Hybrid) with a
-// short description; highlight the active one and call onChange on click.
-export default function ModePicker({ mode }: ModePickerProps) {
-  return <div>ModePicker placeholder (current: {mode})</div>
+export const MODE_ID_PREFIX = 'mode'
+
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'mcq', label: 'Multiple choice' },
+  { id: 'text', label: 'Free text' },
+  { id: 'native', label: 'Deutsch' },
+  { id: 'hybrid', label: 'Hybrid' },
+]
+
+export default function ModePicker({ mode, onChange }: ModePickerProps) {
+  return <Tabs label="Input mode" items={MODES} value={mode} onChange={onChange} idPrefix={MODE_ID_PREFIX} />
 }

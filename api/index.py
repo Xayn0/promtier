@@ -3,14 +3,22 @@ uvicorn api.index:app --reload --port 8000
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from api.routes import generate
 
 app = FastAPI(title="Promtier API")
 
-# TODO (Step 2): include the routers:
-#   from api.routes import questions, translate, generate
-#   app.include_router(questions.router); app.include_router(translate.router); app.include_router(generate.router)
-# TODO (Step 2): CORS middleware (only needed if the frontend is served from another origin;
-#   in dev the Vite proxy makes it same-origin).
+# The Vite dev server proxies /api, but allow it directly too.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(generate.router)
+# TODO (Step 2): include the questions and translate routers once they exist.
 
 
 @app.get("/api/health")

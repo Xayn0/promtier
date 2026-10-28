@@ -6,6 +6,17 @@ import type {
   McqQuestion,
 } from '../types.ts'
 
+// FastAPI errors look like { detail: "..." } (or a list of validation errors).
+async function errorMessage(res: Response): Promise<string> {
+  try {
+    const body = await res.json()
+    if (typeof body.detail === 'string') return body.detail
+  } catch {
+    // not JSON; fall through
+  }
+  return `Request failed (${res.status})`
+}
+
 export async function health(): Promise<{ status: string }> {
   const res = await fetch('/api/health')
   if (!res.ok) throw new Error(`Health check failed: ${res.status}`)
@@ -22,9 +33,20 @@ export async function translate(_text: string, _language: string): Promise<strin
   throw new Error('not implemented')
 }
 
-// TODO (Step 2): POST /api/generate with the mode's request -> the finished prompt.
 export async function generatePrompt(
-  _request: GeneratePromptRequest,
+  request: GeneratePromptRequest,
 ): Promise<GeneratePromptResponse> {
-  throw new Error('not implemented')
+  let res: Response
+  try {
+    res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    })
+  } catch {
+    throw new Error("Can't reach the Promtier API. Is the backend running?")
+  }
+  if (!res.ok) throw new Error(await errorMessage(res))
+  return res.json()
 }
+
