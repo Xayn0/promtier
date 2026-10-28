@@ -40,6 +40,32 @@
   --spacing-control: 44px;
 }
 
+/* Slim, paper-coloured scrollbar for scroll areas on the paper panel. */
+@utility scroll-paper {
+  /* Firefox. Chromium and Safari use the ::-webkit-scrollbar rules below (they allow a hover colour). */
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-paper-line-strong) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-paper-line-strong);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-muted);
+  }
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     color-scheme: dark;

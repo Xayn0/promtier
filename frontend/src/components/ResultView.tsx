@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Button from './ui/Button.tsx'
 
 interface ResultViewProps {
@@ -7,9 +7,43 @@ interface ResultViewProps {
   onStartOver: () => void
 }
 
-// The paper panel: the generated prompt, or an empty state until there is one.
+// Fade masks for the scroll body: only on the edge(s) that have more text beyond them.
+const FADE = '24px'
+function fadeMask(above: boolean, below: boolean): string | undefined {
+  if (!above && !below) return undefined
+  const top = above ? `transparent 0, #000 ${FADE}` : '#000 0'
+  const bottom = below ? `#000 calc(100% - ${FADE}), transparent 100%` : '#000 100%'
+  return `linear-gradient(to bottom, ${top}, ${bottom})`
+}
+
+// The paper panel: a fixed header, a body that scrolls on its own when the prompt is long,
+// and a fixed footer so Copy is always in reach.
 export default function ResultView({ prompt, loading, onStartOver }: ResultViewProps) {
   const [copied, setCopied] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ above: false, below: false })
+
+  function updateEdges() {
+    const el = bodyRef.current
+    if (!el) return setEdges({ above: false, below: false })
+    const above = el.scrollTop > 1
+    const below = el.scrollTop + el.clientHeight < el.scrollHeight - 1
+    setEdges((prev) => (prev.above === above && prev.below === below ? prev : { above, below }))
+  }
+
+  // New prompt: back to the top, and re-measure.
+  useLayoutEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+    updateEdges()
+  }, [prompt, loading])
+
+  useEffect(() => {
+    const el = bodyRef.current
+    if (!el) return
+    const observer = new ResizeObserver(updateEdges)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [prompt, loading])
 
   useEffect(() => {
     if (!copied) return
@@ -27,41 +61,56 @@ export default function ResultView({ prompt, loading, onStartOver }: ResultViewP
     }
   }
 
+  const mask = fadeMask(edges.above, edges.below)
+  const showPrompt = prompt && !loading
+
   return (
     <section
       id="prompt"
       aria-live="polite"
       aria-busy={loading}
-      className="flex min-h-64 flex-col rounded-lg border border-paper-line bg-paper p-4 text-ink sm:p-6"
+      className="flex max-h-[60dvh] min-h-[240px] flex-col rounded-lg border border-paper-line bg-paper text-ink lg:max-h-[min(calc(100dvh-7rem),640px)]"
     >
-      <div className="mb-3 flex items-baseline justify-between gap-3">
+      <div className="flex shrink-0 items-baseline justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
         <h2 className="text-[21px] leading-7 text-ink">Your prompt</h2>
-        {prompt && !loading && (
+        {showPrompt && (
           <span className="text-xs text-ink-muted">{prompt.split(/\s+/).filter(Boolean).length} words</span>
         )}
       </div>
 
       {loading ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 px-4 pb-6 sm:px-6">
           <span className="sr-only">Generating your prompt</span>
           <div className="h-3 w-11/12 animate-pulse rounded-sm bg-paper-line" />
           <div className="h-3 w-9/12 animate-pulse rounded-sm bg-paper-line" />
           <div className="h-3 w-10/12 animate-pulse rounded-sm bg-paper-line" />
         </div>
-      ) : prompt ? (
-        <pre className="font-mono text-[13px] leading-[22px] break-words whitespace-pre-wrap">{prompt}</pre>
+      ) : showPrompt ? (
+        <div
+          ref={bodyRef}
+          onScroll={updateEdges}
+          tabIndex={0}
+          role="region"
+          aria-label="Generated prompt"
+          style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
+          className="scroll-paper mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-sm pr-2 pl-3 select-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:mx-3"
+        >
+          <pre className="py-1 font-mono text-[13px] leading-[1.7] break-words whitespace-pre-wrap selection:bg-paper-line-strong/60 selection:text-ink">
+            {prompt}
+          </pre>
+        </div>
       ) : (
-        <p className="flex flex-1 items-center justify-center py-10 text-center text-sm text-ink-muted">
+        <p className="flex flex-1 items-center justify-center px-4 py-10 text-center text-sm text-ink-muted">
           Your prompt will appear here.
         </p>
       )}
 
-      {prompt && !loading && (
-        <div className="mt-auto flex flex-col gap-2 border-t border-paper-line pt-4 sm:flex-row sm:justify-end">
-          <Button variant="paper-secondary" onClick={onStartOver}>
+      {showPrompt && (
+        <div className="flex shrink-0 gap-2 border-t border-paper-line px-4 py-3 sm:justify-end sm:px-6 sm:py-4">
+          <Button variant="paper-secondary" onClick={onStartOver} className="flex-1 sm:flex-none">
             Start over
           </Button>
-          <Button variant="ink" onClick={copy}>
+          <Button variant="ink" onClick={copy} className="flex-1 sm:flex-none">
             {copied ? 'Copied' : 'Copy'}
           </Button>
         </div>
