@@ -151,6 +151,38 @@ describe('interviewReducer', () => {
     expect(interviewReducer(back, { type: 'failed', requestId: loading.requestId, error: 'x' })).toBe(back)
   })
 
+  it('answering a question marked isLast finishes without asking the AI again', () => {
+    let state = run([{ type: 'start', goal: 'x' }])
+    state = interviewReducer(state, {
+      type: 'received',
+      requestId: state.requestId,
+      response: { done: false, question: { ...q('final'), isLast: true } },
+    })
+    const before = state.requestId
+    state = interviewReducer(state, { type: 'answer', answer: { optionIds: ['a'] } })
+    expect(state).toMatchObject({ status: 'done', frontier: 'done' })
+    expect(state.requestId).toBe(before) // no new /next-question request
+  })
+
+  it('going back to an isLast question and keeping the answer finishes again', () => {
+    let state = run([{ type: 'start', goal: 'x' }])
+    state = interviewReducer(state, {
+      type: 'received',
+      requestId: state.requestId,
+      response: { done: false, question: { ...q('final'), isLast: true } },
+    })
+    state = run(
+      [
+        { type: 'answer', answer: { optionIds: ['a'] } },
+        { type: 'jump', index: 0 },
+      ],
+      state,
+    )
+    expect(state.status).toBe('asking')
+    state = interviewReducer(state, { type: 'answer', answer: { optionIds: ['a'] } })
+    expect(state.status).toBe('done')
+  })
+
   it('editing the goal starts over but keeps the goal text', () => {
     const state = interviewReducer(answeredUpTo(['q1']), { type: 'editGoal' })
     expect(state).toMatchObject({ status: 'goal', goal: 'A cover letter', history: [] })

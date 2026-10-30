@@ -17,7 +17,6 @@ on every push and pull request to `main`.
 | 7 | **Quality pass:** accessibility (keyboard, focus, labels, contrast), responsive checks at 360-1280px, empty and error states everywhere. | Done: axe scan per mode, token contrast test (2 token changes), skip link, reduced motion, Playwright widths check in CI, error copy in `content/errors.ts`, empty states. |
 | 8 | **Hardening (no deploy):** input limits, per-IP rate limiting (a shared store such as Upstash Redis, decided at deploy), CORS locked to the deployed origin, security headers, `DEPLOY.md`. | Done: 64 KB body cap (413), field caps, per-IP sliding-window rate limit (in-memory; Upstash stub), CORS from `ALLOWED_ORIGINS`, security headers in the API and `vercel.json` (CSP checked by Playwright), pinned requirements, `docs/DEPLOY.md`. |
 
-**What's left** (both need the user):
+**LLM step: done.** OpenRouter provider (`api/llm/openrouter.py`), the three real system prompts in `api/prompts/`, `isLast` to save a call per interview, and the model eval in [LLM.md](LLM.md). The mock stays the default for UI work, tests and CI.
 
-- **LLM step:** the user picks the provider: Claude through a paid Anthropic API key (billed separately from the €20 claude.ai plan), or a free OpenAI-compatible provider; not Gemini. The key goes into `.env` (`LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`). Then the real provider in `api/llm/` behind the `LLMProvider` interface, the three system prompts in `api/prompts/`, and the model settings.
-- **Deploy:** following [DEPLOY.md](DEPLOY.md): Vercel import, env vars, preview, test, production.
+**What's left:** the deploy, only when the user says so, following [DEPLOY.md](DEPLOY.md): Vercel import, env vars, preview, test, production. Before a public launch: the Upstash rate limiter, and a paid or faster model if the free tier's ~50 calls a day and slow replies are too limiting.

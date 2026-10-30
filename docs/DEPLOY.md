@@ -21,7 +21,7 @@ and the FastAPI app in `api/` as a Python serverless function under `/api`.
 ## 1. Before the first deploy
 
 1. CI is green on `main` (GitHub → Actions).
-2. The LLM step is done: a real provider works locally with your key in `.env`.
+2. The LLM step is done (it is): OpenRouter works locally with your key in `.env`. For real users the free tier (~50 requests a day per account) is too small; see [LLM.md](LLM.md).
 3. Decide the rate-limit backend (see step 4 below). For a first private test, `memory` is OK.
 4. Make sure nothing secret is in git: `git log -p | grep -iE "api[_-]?key|secret|token"` should
    only show empty placeholders. `.env` is gitignored and has never been committed.
@@ -39,10 +39,11 @@ Set these for **Production** and **Preview**. Never put them in the code or in t
 
 | Variable | Value |
 | --- | --- |
-| `LLM_PROVIDER` | the provider chosen in the LLM step (`mock` only for a dry run) |
-| `LLM_API_KEY` | the provider's secret key |
-| `LLM_BASE_URL` | the provider's API address, if it needs one |
-| `LLM_MODEL` | the model name |
+| `LLM_PROVIDER` | `openrouter` (`mock` only for a dry run) |
+| `LLM_API_KEY` | the provider's secret key (OpenRouter: `sk-or-v1-...`) |
+| `LLM_BASE_URL` | `https://openrouter.ai/api/v1` (the default if empty) |
+| `LLM_MODEL` | the model name, see [LLM.md](LLM.md) |
+| `LLM_FALLBACK_MODELS` | optional, comma-separated backup models |
 | `ALLOWED_ORIGINS` | the deployed URL(s), comma-separated, e.g. `https://promtier.vercel.app`. Never `*` |
 | `RATE_LIMIT_PER_MINUTE` | `20` (AI requests per minute per IP; `0` turns it off) |
 | `RATE_LIMIT_BACKEND` | `memory` for now, `upstash` once it exists (below) |

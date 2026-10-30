@@ -27,6 +27,9 @@ export interface Question {
   // 0-8 options; required for single/multi.
   options: Option[]
   allowOther: boolean
+  // Set by the AI on the final question it needs: once it's answered, the app generates the prompt
+  // straight away instead of asking /next-question again (one AI call fewer). Default false.
+  isLast?: boolean
 }
 
 export interface Answer {

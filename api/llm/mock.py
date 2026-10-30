@@ -90,10 +90,16 @@ def _next_question(brief: str) -> str:
     engine's JSON parsing and validation get exercised."""
     asked = re.findall(r"\[id: ([\w-]+)\]", brief)
     context = _section(brief, "Text") if re.search(r"^Mode: hybrid", brief, re.M) else None
-    remaining = [q for q in _planned_questions(brief, context) if q["id"] not in asked]
+    planned, complete = _planned_questions(brief, context)
+    remaining = [q for q in planned if q["id"] not in asked]
     if not remaining:
         return json.dumps({"done": True})
-    return json.dumps({"done": False, "question": remaining[0]})
+    question = remaining[0]
+    # Like the real prompt asks: mark the final question, so no extra call is needed after it.
+    # Only once the chain is known (before Q1 is answered, the mock doesn't know what follows).
+    if complete and len(remaining) == 1:
+        question = {**question, "isLast": True}
+    return json.dumps({"done": False, "question": question})
 
 
 # Hybrid mode's gap rules. A real model reads the user's description and only asks about what's
@@ -120,14 +126,15 @@ def _branch_from_answer(brief: str) -> str | None:
     return "email" if answer.startswith("email") else "code" if answer.startswith("code") else "default"
 
 
-def _planned_questions(brief: str, context: str | None) -> list[dict]:
-    """Every question the mock would ask, in order, given what it knows so far."""
+def _planned_questions(brief: str, context: str | None) -> tuple[list[dict], bool]:
+    """Every question the mock would ask, in order, given what it knows so far, and whether that
+    list is complete (False while the answer to Q1, which picks the chain, is still unknown)."""
     if context is None:  # MCQ: always Q1, then the chain its answer picks.
         branch = _branch_from_answer(brief)
-        return [FIRST_QUESTION, *(FOLLOW_UPS[branch] if branch else [])]
+        return [FIRST_QUESTION, *(FOLLOW_UPS[branch] if branch else [])], branch is not None
 
     if len(context.split()) >= DETAILED_WORDS:
-        return []
+        return [], True
     lowered = context.lower()
     inferred = next((name for name, pattern in OUTPUT_KEYWORDS.items() if re.search(pattern, lowered)), None)
     branch = inferred or _branch_from_answer(brief)
@@ -136,7 +143,7 @@ def _planned_questions(brief: str, context: str | None) -> list[dict]:
         if q["id"] == "details" or (q["id"] == "recipient" and re.search(AUDIENCE, lowered)):
             continue
         questions.append(q)
-    return questions
+    return questions, branch is not None
 
 
 def _section(brief: str, name: str) -> str | None:

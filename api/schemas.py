@@ -62,6 +62,10 @@ class Question(CamelModel):
     text: QuestionText
     options: list[Option] = Field(default_factory=list, max_length=MAX_OPTIONS)
     allow_other: bool = False
+    # The AI sets this on the final question it needs. After the user answers it, the frontend goes
+    # straight to /generate instead of asking /next-question again only to hear {"done": true}:
+    # one AI call fewer per prompt (the free quota is small).
+    is_last: bool = False
 
     # A model_validator runs after the fields are checked one by one, so it can enforce rules
     # that involve several fields. mode="after" means `self` is the finished model.

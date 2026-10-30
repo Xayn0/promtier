@@ -105,3 +105,17 @@ def test_a_skipped_answer_is_accepted(client):
 
     prompt = client.post("/api/generate", json={"mode": "mcq", "goal": "x", "history": history}).json()["prompt"]
     assert "What should the AI produce? (skipped)" in prompt
+
+
+def test_the_last_question_of_a_known_chain_is_marked(client):
+    # isLast lets the frontend skip the extra call that would only return {"done": true}.
+    first = client.post("/api/next-question", json={"mode": "mcq", "goal": "x"}).json()["question"]
+    assert first["isLast"] is False  # the chain depends on this answer, so the mock can't know yet
+
+    history = [{"question": first, "answer": {"optionIds": ["code"]}}]
+    second = client.post("/api/next-question", json={"mode": "mcq", "goal": "x", "history": history}).json()
+    assert second["question"]["id"] == "language" and second["question"]["isLast"] is False
+
+    history.append({"question": second["question"], "answer": {"optionIds": ["python"]}})
+    third = client.post("/api/next-question", json={"mode": "mcq", "goal": "x", "history": history}).json()
+    assert third["question"]["id"] == "priorities" and third["question"]["isLast"] is True

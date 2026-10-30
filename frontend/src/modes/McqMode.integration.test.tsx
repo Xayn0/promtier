@@ -18,7 +18,8 @@ const QUESTIONS: Question[] = [
     ],
     allowOther: true,
   },
-  { id: 'cta', type: 'yesno', text: 'Include a call to action?', options: [], allowOther: false },
+  // The AI marks its final question, so no extra /next-question call is needed after it.
+  { id: 'cta', type: 'yesno', text: 'Include a call to action?', options: [], allowOther: false, isLast: true },
 ]
 
 function json(body: unknown, status = 200) {
@@ -91,7 +92,9 @@ describe('Multiple choice, end to end', () => {
     await settle()
     await settle()
 
-    // The AI said done, so the prompt was generated from the goal and both answers.
+    // The last question was marked isLast: the prompt was generated straight after it, with only
+    // two /next-question calls (one per question).
+    expect(calls.filter((c) => c.path === '/api/next-question')).toHaveLength(2)
     const generate = calls.find((c) => c.path === '/api/generate')
     expect(generate?.body).toEqual({
       mode: 'mcq',

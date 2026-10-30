@@ -87,15 +87,27 @@ def next_question(req: NextQuestionRequest, llm: LLMProvider) -> NextQuestionRes
     if len(req.history) >= MAX_HISTORY:
         return NoMoreQuestions()
 
-    reply = llm.complete("next_question", SYSTEM_PROMPTS["next_question"], build_brief(req))
+    brief = build_brief(req)
+    reply = llm.complete("next_question", SYSTEM_PROMPTS["next_question"], brief)
 
     # The model replies with text, which we don't trust: it must be valid JSON in exactly the
-    # NextQuestionResponse shape. validate_json parses and validates in one step. If either
-    # fails, that's the AI's fault rather than the user's, so it's a 502 "upstream" error.
+    # NextQuestionResponse shape. validate_json parses and validates in one step. Models get this
+    # wrong now and then, so a bad reply gets ONE second try with a reminder; if that fails too,
+    # it's the AI's fault rather than the user's, so it's a 502 "upstream" error.
+    try:
+        return _next_question_adapter.validate_json(_strip_code_fence(reply))
+    except ValidationError:
+        reply = llm.complete("next_question", SYSTEM_PROMPTS["next_question"], brief + RETRY_NUDGE)
     try:
         return _next_question_adapter.validate_json(_strip_code_fence(reply))
     except ValidationError as exc:
         raise AppError("upstream", "The AI returned an invalid question") from exc
+
+
+RETRY_NUDGE = (
+    "\n\nYour previous reply was not valid. Reply with the JSON object only, exactly in the "
+    'required shape: {"done": false, "question": {...}} or {"done": true}.'
+)
 
 
 def _strip_code_fence(text: str) -> str:

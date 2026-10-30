@@ -2,7 +2,7 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** Phase 8 (hardening: request size cap, rate limiting, CORS and security headers; not deployed). Next: the LLM step, then the deploy ([docs/DEPLOY.md](docs/DEPLOY.md)). All four modes work: Free text; Multiple choice (the AI picks each next question from your answers, as many as it needs); Your language (write in German, check the English); and Hybrid (describe it in English or German, and the AI asks only about what's missing). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Arabic is listed as coming soon. Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** all eight phases and the LLM step are done: the app runs on a real model through OpenRouter (free tier), or on the mock. Not deployed yet; the steps are in [docs/DEPLOY.md](docs/DEPLOY.md). All four modes work: Free text; Multiple choice (the AI picks each next question from your answers, as many as it needs); Your language (write in German, check the English); and Hybrid (describe it in English or German, and the AI asks only about what's missing). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Arabic is listed as coming soon. Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
@@ -32,14 +32,15 @@ api/                  FastAPI (Python), in Vercel's Python layout
   ratelimit.py        per-IP rate limit for the AI routes (RATE_LIMIT_* env vars)
   engine.py           the prompt engine; the only code that calls the LLM provider
   routes/             thin routers: generate, next_question, translate
-  llm/                LLMProvider interface, the mock, get_provider() (LLM_PROVIDER env var)
-  prompts/            one system prompt per task (placeholders until the LLM step)
+  llm/                LLMProvider interface, the mock, openrouter.py, get_provider() (LLM_PROVIDER)
+  prompts/            the system prompt for each task: generate, next_question, translate
   tests/              pytest tests; conftest.py has the shared `client` fixture
   requirements-dev.txt  test and lint tools (pytest, httpx, ruff); never deployed
 pyproject.toml        ruff and pytest settings
 .github/workflows/    ci.yml: lint, tests and build on every push and PR to main
 docs/PLAN.md          the phases, short version
 docs/DEPLOY.md        how to deploy to Vercel (not done yet)
+docs/LLM.md           the AI provider, model choice, call costs, how to switch models
 .python-version       the Python version for Vercel (3.12)
 .vscode/              format-on-save with Prettier, recommended extensions
 vercel.json           deploy config
@@ -47,7 +48,7 @@ vercel.json           deploy config
 ```
 
 ## Run locally
-You need Node 22.12+ and Python 3.10+. No `.env` is needed yet: `LLM_PROVIDER` defaults to `mock`, which needs no API key.
+You need Node 22.12+ and Python 3.10+. Without a `.env`, `LLM_PROVIDER` is `mock`: canned replies, no API key. To use the real model, copy `.env.example` to `.env`, set `LLM_PROVIDER=openrouter` and your OpenRouter key in `LLM_API_KEY`; [docs/LLM.md](docs/LLM.md) has the details, the model choice and what each prompt costs in free-tier calls. Use the mock for UI work so the free quota lasts.
 
 Backend, in a terminal at the repo root (Windows PowerShell):
 ```
@@ -101,7 +102,7 @@ It also serves the production build with `vercel.json`'s security headers and fa
 Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI, JetBrains Mono for prompts. The tokens are a Tailwind v4 `@theme` in `frontend/src/index.css` (class names match token names, e.g. `bg-surface`, `text-fg-muted`, `bg-paper text-ink`). Shared controls are in `frontend/src/components/ui/`.
 
 ## Notes
-- **LLM:** a mock for now. The real provider plugs into `api/llm/__init__.py` through the same `LLMProvider` interface, chosen with `LLM_PROVIDER`. API usage is billed separately from a claude.ai subscription.
+- **LLM:** `LLM_PROVIDER` picks `mock` or `openrouter` (any OpenAI-compatible API); both implement the `LLMProvider` interface. The system prompts are `api/prompts/*.md`. See [docs/LLM.md](docs/LLM.md).
 - **Database:** Supabase isn't used in v1 (no accounts or history). It would be added later for saved prompts.
 - **Deploy:** not done yet; the steps, env vars, smoke checklist and rollback are in [docs/DEPLOY.md](docs/DEPLOY.md).
 - **Rate limiting:** 20 AI requests per minute per IP by default (`RATE_LIMIT_PER_MINUTE`). The in-memory limiter suits local dev; a public deploy needs a shared store (see DEPLOY.md).

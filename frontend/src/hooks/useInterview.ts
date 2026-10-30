@@ -80,9 +80,14 @@ export function savedAnswer(state: InterviewState): Answer | undefined {
 }
 
 // Arrive at the end of the history: show the frontier question, finish, or fetch a new one.
+// If the last answered question was marked isLast, the AI already said it was the final one, so
+// the interview is done without asking it again.
 function atFrontier(state: InterviewState): InterviewState {
   const cursor = state.history.length
-  if (state.frontier === 'done') return { ...state, cursor, status: 'done' }
+  const lastWasFinal = state.history.at(-1)?.question.isLast === true
+  if (state.frontier === 'done' || (!state.frontier && lastWasFinal)) {
+    return { ...state, cursor, frontier: 'done', status: 'done' }
+  }
   if (state.frontier) return { ...state, cursor, status: 'asking' }
   return { ...state, cursor, status: 'loading', requestId: state.requestId + 1 }
 }
@@ -120,7 +125,8 @@ export function interviewReducer(state: InterviewState, action: InterviewAction)
       if (revisiting && sameAnswer(state.history[state.cursor].answer, answer)) {
         return showQuestion(state, state.cursor + 1)
       }
-      // New or changed answer: everything after it is dropped, and the AI is asked again.
+      // New or changed answer: everything after it is dropped, and the AI is asked again (or, if
+      // this was the question marked isLast, the interview is done and the prompt gets written).
       const history = [...state.history.slice(0, state.cursor), { question, answer }]
       return atFrontier({ ...state, history, frontier: null })
     }

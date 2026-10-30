@@ -4,4 +4,5 @@ fastapi==0.162.0
 pydantic==2.14.1
 uvicorn[standard]==0.54.0
 python-dotenv==1.2.4
-# The LLM SDK gets added in the LLM step.
+# The HTTP client that talks to the AI provider (api/llm/openrouter.py).
+httpx==0.28.1
