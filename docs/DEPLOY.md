@@ -39,8 +39,10 @@ Set these for **Production** and **Preview**. Never put them in the code or in t
 
 | Variable | Value |
 | --- | --- |
-| `LLM_PROVIDER` | `openrouter` (`mock` only for a dry run) |
-| `LLM_API_KEY` | the provider's secret key (OpenRouter: `sk-or-v1-...`) |
+| `LLM_PROVIDER` | `chain` (or `openrouter` for one provider; `mock` only for a dry run) |
+| `LLM_CHAIN` | `groq:openai/gpt-oss-120b,openrouter:nvidia/nemotron-3.5-super-vl:free` |
+| `GROQ_API_KEY` | a Groq key made for Vercel (`gsk_...`) |
+| `LLM_API_KEY` | OpenRouter's key (`sk-or-v1-...`), a separate one for Vercel |
 | `LLM_BASE_URL` | `https://openrouter.ai/api/v1` (the default if empty) |
 | `LLM_MODEL` | the model name, see [LLM.md](LLM.md) |
 | `LLM_FALLBACK_MODELS` | optional, comma-separated backup models |

@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.errors import register_error_handlers
+from api.llm import describe_provider
 from api.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from api.ratelimit import rate_limit
 from api.routes import generate, next_question, translate
@@ -73,6 +74,4 @@ for module in (generate, next_question, translate):
 def health():
     # Which AI the server is using, so "is it the mock or the real model?" is one click to answer
     # (http://localhost:8000/api/health). Only names, never the key.
-    provider = os.getenv("LLM_PROVIDER", "mock").strip().lower() or "mock"
-    model = os.getenv("LLM_MODEL", "").strip() if provider != "mock" else None
-    return {"status": "ok", "provider": provider, "model": model or None}
+    return {"status": "ok", **describe_provider()}

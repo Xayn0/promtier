@@ -32,7 +32,7 @@ api/                  FastAPI (Python), in Vercel's Python layout
   ratelimit.py        per-IP rate limit for the AI routes (RATE_LIMIT_* env vars)
   engine.py           the prompt engine; the only code that calls the LLM provider
   routes/             thin routers: generate, next_question, translate
-  llm/                LLMProvider interface, the mock, openrouter.py, get_provider() (LLM_PROVIDER)
+  llm/                LLMProvider, the mock, openai_compat.py (OpenRouter, Groq, ...), chain.py, get_provider()
   prompts/            the system prompt for each task: generate, next_question, translate
   tests/              pytest tests; conftest.py has the shared `client` fixture
   requirements-dev.txt  test and lint tools (pytest, httpx, ruff); never deployed
@@ -48,7 +48,7 @@ vercel.json           deploy config
 ```
 
 ## Run locally
-You need Node 22.12+ and Python 3.10+. Without a `.env`, `LLM_PROVIDER` is `mock`: canned replies, no API key. To use the real model, copy `.env.example` to `.env`, set `LLM_PROVIDER=openrouter` and your OpenRouter key in `LLM_API_KEY`; [docs/LLM.md](docs/LLM.md) has the details, the model choice and what each prompt costs in free-tier calls. Use the mock for UI work so the free quota lasts.
+You need Node 22.12+ and Python 3.10+. Without a `.env`, `LLM_PROVIDER` is `mock`: canned replies, no API key. To use real models, copy `.env.example` to `.env`, set `LLM_PROVIDER=chain` and put your keys in `GROQ_API_KEY` (Groq) and `LLM_API_KEY` (OpenRouter); [docs/LLM.md](docs/LLM.md) has the details, the model choice and what each prompt costs in free-tier calls. Use the mock for UI work so the free quota lasts.
 
 Backend, in a terminal at the repo root (Windows PowerShell):
 ```

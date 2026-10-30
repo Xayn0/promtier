@@ -5,29 +5,52 @@ with `LLM_PROVIDER` in `.env`:
 
 - `mock`: canned replies, no network, no key. **Use it for UI work** and it's what the tests and
   CI use, so building the app never spends the free quota.
-- `openrouter`: a real model through any OpenAI-compatible API (`api/llm/openrouter.py`),
-  OpenRouter by default. Switch to it to check how prompts read, then back to `mock`.
+- `openrouter`: one real model through an OpenAI-compatible API (`api/llm/openai_compat.py`),
+  OpenRouter by default.
+- `chain` (**the current setup**): several providers tried in order (`api/llm/chain.py`). If the
+  first is busy, down, too slow or its key is rejected, the next one answers instead. All of them
+  share one time limit.
+
+Switch to a real one to check how prompts read, then back to `mock`.
 
 ## Setup (local)
 
-In `promtier/.env` (gitignored; never commit it or paste the key anywhere):
+In `promtier/.env` (gitignored; never commit it or paste a key anywhere):
 
 ```
-LLM_PROVIDER=openrouter
-LLM_BASE_URL=https://openrouter.ai/api/v1
-LLM_API_KEY=sk-or-v1-...            # openrouter.ai/settings/keys
-LLM_MODEL=nvidia/nemotron-3.5-super-vl:free
-LLM_FALLBACK_MODELS=dots-studio/dots-3-note-preview:free
+LLM_PROVIDER=chain
+LLM_CHAIN=groq:openai/gpt-oss-120b,openrouter:nvidia/nemotron-3.5-super-vl:free
+GROQ_API_KEY=gsk_...                # console.groq.com/keys
+LLM_API_KEY=sk-or-v1-...            # OpenRouter: openrouter.ai/settings/keys
+LLM_FALLBACK_MODELS=dots-studio/dots-3-note-preview:free   # OpenRouter's own backup model
 LLM_TIMEOUT_SECONDS=60              # local only; see "Timeouts" below
 ```
+
+`LLM_CHAIN` is a comma-separated list of `provider:model`. Known providers, their keys and
+addresses are in `PROVIDERS` in `api/llm/openai_compat.py`:
+
+| Provider | Key variable | Notes |
+| --- | --- | --- |
+| `groq` | `GROQ_API_KEY` | free tier, very fast; gpt-oss and Qwen models |
+| `openrouter` | `LLM_API_KEY` | 16 free models today (~50 calls a day), and every paid one |
+| `zai` | `ZAI_API_KEY` | Z.ai (GLM's maker): GLM-4.7-Flash and GLM-4.5-Flash are free there. Not set up yet |
+
+A provider whose key isn't set is skipped (the log says which variable is missing, never a value).
+`/api/health` shows the chain that's actually in use.
+
+To add Z.ai later: make an account at z.ai, create an API key, put it in `.env` as
+`ZAI_API_KEY=...`, and add `zai:glm-4.7-flash` to `LLM_CHAIN` where you want it in the order.
+Try one prompt in each mode before relying on it.
 
 Free models also need "allow free models" (model training) switched on at
 openrouter.ai/settings/privacy. The providers may use what you send, so don't send anything private.
 
 ## How many AI calls one prompt costs
 
-The free tier allows about 20 requests a minute and about 50 a day (more after a one-time credit
-purchase; check openrouter.ai/docs/api-reference/limits). Per finished prompt:
+Each provider has its own free limits: Groq about 30 requests a minute and roughly 1,000 a day per
+model (see console.groq.com's Limits page); OpenRouter about 20 a minute and 50 a day (more after
+a one-time credit purchase). With the chain, OpenRouter is only used when Groq can't answer.
+Per finished prompt:
 
 | Mode | Calls |
 | --- | --- |
@@ -36,7 +59,8 @@ purchase; check openrouter.ai/docs/api-reference/limits). Per finished prompt:
 | Multiple choice | N questions + 1 generate. The AI marks its final question `isLast`, so there's no extra call just to hear "done". |
 | Hybrid | N questions (often 0-3, only the gaps) + 1 generate; in German +1 translate |
 
-So a 4-question interview is 5 calls, and 50 a day is roughly 10 interviews. Regenerate costs one
+So a 4-question interview is 5 calls: Groq's free tier covers a couple of hundred interviews a day,
+OpenRouter's about 10. Regenerate costs one
 more generate. Going Back and changing an answer asks again from that point.
 
 ## Model choice (eval of 30 October 2026)
@@ -47,7 +71,8 @@ an MCQ chain, a hybrid chain, one German→English translation and one generate.
 
 | Model | Valid JSON | Questions | Translation | Prompt quality | Speed | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| `nvidia/nemotron-3.5-super-vl:free` | all | adaptive, used `isLast` (MCQ 2, hybrid 3) | faithful | good: role/task/constraints, placeholders, honoured "no reason" | 1-7 s per call, 15-40 s for a generate at busy times | **chosen** |
+| Groq `openai/gpt-oss-120b` (31 Oct) | all | adaptive; hybrid asked 1 question and marked it `isLast`; MCQ asked 4 sensible ones (tone, reason, length, subject) without stopping yet | faithful | good, a little shorter: role/task/context/requirements/format | **0.4-0.5 s per call**, ~2 s for a whole interview | **chosen: first in the chain** |
+| `nvidia/nemotron-3.5-super-vl:free` | all | adaptive, used `isLast` (MCQ 2, hybrid 3) | faithful | good: role/task/constraints, placeholders, honoured "no reason" | 1-7 s per call, 15-40 s for a generate at busy times | **backup: second in the chain** |
 | `nvidia/nemotron-3-ultra-550b-a55b:free` | all | slightly richer | faithful | good, more detailed | ~40 s per call | too slow for serverless (always over the 25 s deadline) |
 | `dots-studio/dots-3-note-preview:free` | yes (1 probe) | sensible | not tested | not tested | ~11 s | **fallback** |
 | `thinkingmachines/inkling:free` | – | – | – | – | – | not usable: 403, only through agent apps |
@@ -55,11 +80,12 @@ an MCQ chain, a hybrid chain, one German→English translation and one generate.
 
 Lessons, already handled in the code:
 - These are reasoning models: left on, the "thinking" used the whole token budget and the reply
-  came back empty. Reasoning is switched off (`openrouter.py`, `request_body`), which also made
+  came back empty. Reasoning is switched off (`PROVIDERS` in `openai_compat.py`), which also made
   calls far faster (about 1 s for a question).
 - Free models are slow at busy times, so there is a hard total deadline per call (below).
 
-Real calls used for the whole LLM step (probes, eval, smoke test): about 33 of the ~50/day.
+Real calls used for the whole LLM step (probes, eval, smoke test): about 36 of OpenRouter's
+~50/day. The Groq eval added 8 Groq calls (separate quota).
 
 ## Timeouts
 

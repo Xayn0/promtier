@@ -12,7 +12,7 @@ import pytest
 from api.engine import next_question
 from api.errors import AppError
 from api.llm import get_provider
-from api.llm.openrouter import OpenRouterProvider
+from api.llm.openai_compat import OpenAICompatProvider
 from api.prompts import SYSTEM_PROMPTS
 from api.schemas import NextQuestionRequest
 
@@ -41,8 +41,8 @@ class FakeServer:
         return json.loads(self.requests[n].content)
 
 
-def provider(server: FakeServer, fallbacks: tuple[str, ...] = ()) -> OpenRouterProvider:
-    return OpenRouterProvider(
+def provider(server: FakeServer, fallbacks: tuple[str, ...] = ()) -> OpenAICompatProvider:
+    return OpenAICompatProvider(
         api_key=FAKE_KEY,
         model="vendor/model:free",
         fallback_models=fallbacks,
@@ -141,7 +141,7 @@ def test_get_provider_selects_openrouter(monkeypatch):
     get_provider.cache_clear()
     try:
         llm = get_provider()
-        assert isinstance(llm, OpenRouterProvider)
+        assert isinstance(llm, OpenAICompatProvider)
         assert llm.fallback_models == ("a/b:free", "c/d:free")
     finally:
         get_provider.cache_clear()
@@ -172,7 +172,7 @@ def test_a_reply_that_trickles_past_the_deadline_is_cut_off():
         yield b"}"
 
     server = FakeServer(httpx.Response(200, content=trickle()))
-    llm = OpenRouterProvider(
+    llm = OpenAICompatProvider(
         api_key=FAKE_KEY, model="m", transport=httpx.MockTransport(server), deadline_seconds=25, clock=Clock()
     )
     with pytest.raises(AppError) as err:
