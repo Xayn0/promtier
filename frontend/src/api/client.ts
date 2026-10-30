@@ -11,7 +11,8 @@ import type {
 } from '../types.ts'
 
 // Every failed call throws one of these. `code` is the backend's error code (validation,
-// rate_limited, missing_key, upstream, internal), or 'network' when the API can't be reached.
+// payload_too_large, rate_limited, missing_key, upstream, internal), or 'network' when the API
+// can't be reached. content/errors.ts has the wording the user sees for each.
 // `message` is safe to show to the user.
 export class ApiError extends Error {
   readonly code: string

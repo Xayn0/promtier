@@ -19,7 +19,8 @@ log = logging.getLogger("promtier")
 # code -> HTTP status, from the plan's error table.
 STATUS = {
     "validation": 422,  # the request body broke a rule in schemas.py
-    "rate_limited": 429,  # too many requests (used once rate limiting exists)
+    "payload_too_large": 413,  # the request body is bigger than MAX_BODY_BYTES (api/middleware.py)
+    "rate_limited": 429,  # too many requests from one IP (api/ratelimit.py)
     "missing_key": 503,  # no LLM provider / API key configured
     "upstream": 502,  # the LLM failed or returned something unusable
 }
@@ -28,11 +29,13 @@ STATUS = {
 class AppError(Exception):
     """An error we expect and want the user to see. `message` is shown in the UI."""
 
-    def __init__(self, code: str, message: str, status: int | None = None):
+    def __init__(self, code: str, message: str, status: int | None = None, headers: dict[str, str] | None = None):
         super().__init__(message)
         self.code = code
         self.message = message
         self.status = status or STATUS.get(code, 500)
+        # Extra response headers, e.g. Retry-After on a 429.
+        self.headers = headers or {}
 
 
 def error_body(code: str, message: str, **extra) -> dict:
@@ -40,7 +43,7 @@ def error_body(code: str, message: str, **extra) -> dict:
 
 
 async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse(error_body(exc.code, exc.message), status_code=exc.status)
+    return JSONResponse(error_body(exc.code, exc.message), status_code=exc.status, headers=exc.headers)
 
 
 def _field(err: dict) -> str:

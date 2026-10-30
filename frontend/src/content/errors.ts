@@ -5,7 +5,8 @@
 
 import { ApiError } from '../api/client.ts'
 
-export type ErrorCode = 'network' | 'rate_limited' | 'upstream' | 'missing_key' | 'validation' | 'internal' | 'unknown'
+export type ErrorCode =
+  'network' | 'rate_limited' | 'payload_too_large' | 'upstream' | 'missing_key' | 'validation' | 'internal' | 'unknown'
 
 interface ErrorCopy {
   title: string
@@ -24,6 +25,11 @@ export const ERROR_COPY: Record<ErrorCode, ErrorCopy> = {
     title: 'Too many requests',
     message: "You've sent a lot of requests in a short time. Wait a minute, then try again.",
     retry: true,
+  },
+  payload_too_large: {
+    title: "That's too much at once",
+    message: 'What you sent is bigger than Promtier accepts. Shorten your text and try again.',
+    retry: false,
   },
   upstream: {
     title: "The AI didn't answer properly",

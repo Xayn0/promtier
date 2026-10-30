@@ -7,6 +7,7 @@ describe('error copy', () => {
   it.each([
     ['network', "Can't reach Promtier", true],
     ['rate_limited', 'Too many requests', true],
+    ['payload_too_large', "That's too much at once", false],
     ['upstream', "The AI didn't answer properly", true],
     ['missing_key', "Promtier isn't set up yet", false],
     ['validation', 'Check your input', false],

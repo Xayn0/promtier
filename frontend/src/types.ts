@@ -78,7 +78,9 @@ export interface TranslateResponse {
   english: string
 }
 
-// The error body every endpoint returns on failure (api/errors.py).
+// The error body every endpoint returns on failure (api/errors.py). `code` is one of: validation
+// (422), payload_too_large (413), rate_limited (429, with a Retry-After header), missing_key
+// (503), upstream (502), internal (500).
 export interface ApiErrorBody {
   error: {
     code: string

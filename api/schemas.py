@@ -26,6 +26,15 @@ MAX_HISTORY = 25
 Text4000 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
 Text500 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
+# Caps for the question/answer fields (Phase 8). The frontend sends questions back as part of the
+# history, so without these one field could carry megabytes. The AI's questions must fit them too.
+Id = Annotated[str, StringConstraints(max_length=64)]
+Label = Annotated[str, StringConstraints(max_length=200)]
+QuestionText = Annotated[str, StringConstraints(max_length=500)]
+AnswerText = Annotated[str, StringConstraints(max_length=1000)]
+OtherText = Annotated[str, StringConstraints(max_length=500)]
+MAX_OPTIONS = 8
+
 
 class CamelModel(BaseModel):
     """Base class for every model below.
@@ -43,15 +52,15 @@ class CamelModel(BaseModel):
 
 
 class Option(CamelModel):
-    id: str
-    label: str
+    id: Id
+    label: Label
 
 
 class Question(CamelModel):
-    id: str
+    id: Id
     type: Literal["single", "multi", "text", "yesno"]
-    text: str
-    options: list[Option] = Field(default_factory=list, max_length=8)
+    text: QuestionText
+    options: list[Option] = Field(default_factory=list, max_length=MAX_OPTIONS)
     allow_other: bool = False
 
     # A model_validator runs after the fields are checked one by one, so it can enforce rules
@@ -64,9 +73,9 @@ class Question(CamelModel):
 
 
 class Answer(CamelModel):
-    option_ids: list[str] = Field(default_factory=list)
-    other_text: str | None = None
-    text: str | None = None
+    option_ids: list[Id] = Field(default_factory=list, max_length=MAX_OPTIONS)
+    other_text: OtherText | None = None
+    text: AnswerText | None = None
 
 
 class QAItem(CamelModel):

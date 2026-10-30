@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from api.index import app
 from api.llm import get_provider, mock
+from api.ratelimit import NoRateLimit, get_rate_limiter
 
 
 @pytest.fixture
@@ -31,6 +32,9 @@ def client(monkeypatch: pytest.MonkeyPatch):
     # get_provider is @cache'd (see api/llm/__init__.py), so a provider picked in one test
     # would leak into the next. Clear it before and after.
     get_provider.cache_clear()
+    # Most tests send many requests in a row; the rate limit has its own tests (test_ratelimit.py),
+    # which put a real limiter back with app.dependency_overrides.
+    app.dependency_overrides[get_rate_limiter] = NoRateLimit
     with TestClient(app) as test_client:
         yield test_client
     get_provider.cache_clear()

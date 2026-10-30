@@ -15,9 +15,9 @@ on every push and pull request to `main`.
 | 5 | **Adaptive interview (MCQ):** the client keeps the goal + Q/A history and calls `/next-question` each turn; typed questions (single/multi/text/yesno) or done. `useInterview` reducer + `QuestionCard`. Editing an answer drops the later ones; Stop button; 25-question cap on the server. | Done: `useInterview` state machine (truncating Back/jump, Skip, Generate now, stale requests aborted), `QuestionCard` renders by type, "Question N" + answered trail, never a fixed count. |
 | 6 | **Hybrid:** free text (translated if needed) becomes context for the same interview loop; the LLM asks only about gaps, then `/generate` runs on text + answers. | Done: `useInterview` takes a `{ mode }` config and `InterviewPanel` is shared with MCQ; the translate step (`TranslateStep` + `useNativeFlow`) is shared with Your language; no gaps means no questions. |
 | 7 | **Quality pass:** accessibility (keyboard, focus, labels, contrast), responsive checks at 360-1280px, empty and error states everywhere. | Done: axe scan per mode, token contrast test (2 token changes), skip link, reduced motion, Playwright widths check in CI, error copy in `content/errors.ts`, empty states. |
-| 8 | **Hardening (no deploy):** input limits, per-IP rate limiting (a shared store such as Upstash Redis, decided at deploy), CORS locked to the deployed origin, security headers, `DEPLOY.md`. | |
+| 8 | **Hardening (no deploy):** input limits, per-IP rate limiting (a shared store such as Upstash Redis, decided at deploy), CORS locked to the deployed origin, security headers, `DEPLOY.md`. | Done: 64 KB body cap (413), field caps, per-IP sliding-window rate limit (in-memory; Upstash stub), CORS from `ALLOWED_ORIGINS`, security headers in the API and `vercel.json` (CSP checked by Playwright), pinned requirements, `docs/DEPLOY.md`. |
 
-Then:
+**What's left** (both need the user):
 
-- **LLM step:** pick the provider (planned with the user), the API key in `.env`, the three system prompts in `api/prompts/`, and the model settings. It plugs into `api/llm/__init__.py` behind the same `LLMProvider` interface.
-- **Deploy:** import the repo in Vercel, set the env vars, check a preview deploy, test it, then go to production.
+- **LLM step:** the user picks the provider: Claude through a paid Anthropic API key (billed separately from the €20 claude.ai plan), or a free OpenAI-compatible provider; not Gemini. The key goes into `.env` (`LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`). Then the real provider in `api/llm/` behind the `LLMProvider` interface, the three system prompts in `api/prompts/`, and the model settings.
+- **Deploy:** following [DEPLOY.md](DEPLOY.md): Vercel import, env vars, preview, test, production.
