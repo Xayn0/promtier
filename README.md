@@ -2,12 +2,12 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** Phase 3 (Free text complete). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Only the **Free text** mode is wired up in the UI; Multiple choice, Your language and Hybrid show "Coming soon". Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** Phase 4 (Your language mode). Write in German, check and edit the English translation, then generate. The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). **Free text** and **Your language** (German; Arabic is listed as coming soon) work in the UI; Multiple choice and Hybrid show "Coming soon". Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
 2. **Text**: describe what you want in English.
-3. **Native language**: write in your own language (German first, Arabic later); it's translated to English first.
+3. **Your language** (mode id `native`): write in your own language (German first, Arabic later); it's translated to English, you check the English, then the prompt is written from it.
 4. **Hybrid**: any mix of the above.
 
 ## Folder layout

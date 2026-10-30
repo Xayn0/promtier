@@ -43,6 +43,8 @@ export interface GenerateRequest {
   text?: string // max 4000 characters
   goal?: string // max 500 characters
   history?: QAItem[] // max 25 items
+  // Native mode: the language the user ORIGINALLY wrote in. `text` is then the English version
+  // (from /translate, checked and maybe edited by the user); /generate never translates.
   language?: Language
 }
 

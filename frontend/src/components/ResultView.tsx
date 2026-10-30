@@ -100,7 +100,7 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate 
           role="region"
           aria-label="Generated prompt"
           style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-          className="scroll-paper mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-sm pr-2 pl-3 select-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:mx-3"
+          className="scroll-paper mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-sm pe-2 ps-3 select-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:mx-3"
         >
           <pre className="py-1 font-mono text-[13px] leading-[1.7] break-words whitespace-pre-wrap selection:bg-paper-line-strong/60 selection:text-ink">
             {prompt}

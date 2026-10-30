@@ -2,7 +2,12 @@
 
 /* Promtier design system: warm dark, one orange accent, the prompt on old paper.
    Class names follow the token names: bg-surface, border-line, text-fg-muted,
-   bg-accent text-on-accent, bg-paper text-ink. */
+   bg-accent text-on-accent, bg-paper text-ink.
+
+   Direction: use logical spacing and alignment (ps-/pe-, ms-/me-, start-/end-, text-start)
+   instead of left/right (pl-, mr-, left-, text-left). Logical properties follow the text
+   direction: "start" is the left side in English or German but the right side in Arabic
+   (dir="rtl"), so the layout mirrors itself without extra CSS. */
 @theme {
   --color-bg: #1e1c19;
   --color-header: #1a1916;
@@ -30,6 +35,10 @@
   --font-serif: Newsreader, "Iowan Old Style", Georgia, "Times New Roman", serif;
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* For Arabic text (font-arabic), once the "Your language" mode adds Arabic. NOT loaded yet:
+     add "IBM Plex Sans Arabic" to the Google Fonts link in index.html at the same time.
+     The full Arabic checklist is in src/content/languages.ts. */
+  --font-arabic: "IBM Plex Sans Arabic", "Noto Naskh Arabic", Tahoma, sans-serif;
 
   --radius-sm: 7px;
   --radius-md: 8px;

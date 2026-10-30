@@ -84,6 +84,9 @@ class GenerateRequest(CamelModel):
     text: Text4000 | None = None
     goal: Text500 | None = None
     history: list[QAItem] = Field(default_factory=list, max_length=MAX_HISTORY)
+    # Native mode: `language` is the language the user ORIGINALLY wrote in, and `text` is already
+    # English. The frontend calls /translate first and lets the user check and edit the English,
+    # then sends that here. /generate never translates; it only notes where the text came from.
     language: Language | None = None
 
     # The per-mode rules from the plan's API contract. Every field is optional on its own,

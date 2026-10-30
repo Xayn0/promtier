@@ -1,8 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import type { GenerateRequest } from '../types.ts'
 import { TEXT_CHIPS } from '../content/examples.ts'
-import { useDraft } from '../hooks/useDraft.ts'
-import { modKeyLabel } from '../lib/text.ts'
+import { TEXT_DRAFT_KEY, useDraft } from '../hooks/useDraft.ts'
+import { isSubmitShortcut } from '../lib/keyboard.ts'
+import ShortcutHint from '../components/ShortcutHint.tsx'
 import Button from '../components/ui/Button.tsx'
 import Card from '../components/ui/Card.tsx'
 import Textarea from '../components/ui/Textarea.tsx'
@@ -17,10 +18,9 @@ interface TextModeProps {
 }
 
 const MAX_LENGTH = 4000
-const MOD_KEY = modKeyLabel()
 
 export default function TextMode({ onSubmit, loading, error, initialText = '' }: TextModeProps) {
-  const [text, setText] = useDraft(initialText)
+  const [text, setText] = useDraft(TEXT_DRAFT_KEY, initialText)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   // Derived state: `empty` is computed from `text` on every render instead of being stored in
   // its own useState. Storing it separately could let the two get out of sync.
@@ -36,12 +36,10 @@ export default function TextMode({ onSubmit, loading, error, initialText = '' }:
     if (!empty && !loading) onSubmit({ mode: 'text', text: text.trim() })
   }
 
-  // Keyboard events: onKeyDown runs on every key press in the textarea. `e.key` is the key's
-  // name; ctrlKey/metaKey say whether Ctrl or ⌘ (Meta) was held. Plain Enter still makes a new
-  // line; only Ctrl+Enter / ⌘+Enter submits. isComposing is true while an input method (e.g.
-  // for Chinese or Japanese) is still building a character; Enter then belongs to it, not to us.
+  // Keyboard events: onKeyDown runs on every key press in the textarea. Plain Enter still makes
+  // a new line; only Ctrl+Enter / ⌘+Enter submits (see lib/keyboard.ts).
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+    if (isSubmitShortcut(e)) {
       e.preventDefault()
       submit()
     }
@@ -115,13 +113,7 @@ export default function TextMode({ onSubmit, loading, error, initialText = '' }:
             )}
           </div>
           <div className="flex w-full items-center gap-3 sm:w-auto">
-            {/* Only for devices with a mouse/trackpad: touch-only screens have no Ctrl or ⌘ key.
-                any-pointer-fine matches when any fine pointer (mouse, trackpad, pen) exists. */}
-            <span className="hidden text-xs text-fg-subtle any-pointer-fine:inline">
-              <kbd className="rounded-sm border border-line-strong px-1.5 py-0.5 font-sans">{MOD_KEY}</kbd>
-              {' + '}
-              <kbd className="rounded-sm border border-line-strong px-1.5 py-0.5 font-sans">Enter</kbd>
-            </span>
+            <ShortcutHint />
             <Button type="submit" disabled={empty} loading={loading} className="w-full sm:w-auto">
               {loading ? 'Generating…' : 'Generate prompt'}
             </Button>

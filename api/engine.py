@@ -52,7 +52,11 @@ def build_brief(req: GenerateRequest | NextQuestionRequest) -> str:
     """
     sections = [f"Mode: {req.mode}"]
     if isinstance(req, GenerateRequest) and req.language:
-        sections[0] += f"\nWritten in: {LANGUAGE_NAMES[req.language]}"
+        # Native mode: the text is the user's checked English translation (see schemas.py), so
+        # the model works from it and only needs to know the original language.
+        sections[0] += (
+            f"\nOriginally written in: {LANGUAGE_NAMES[req.language]} (the text below is the English version)"
+        )
     if req.goal:
         sections.append(f"Goal:\n{req.goal}")
     text = req.text if isinstance(req, GenerateRequest) else req.context_text

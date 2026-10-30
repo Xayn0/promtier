@@ -23,7 +23,7 @@ export default function Examples({ onPick }: ExamplesProps) {
             <button
               type="button"
               onClick={() => onPick(example)}
-              className="flex w-full flex-col items-start gap-2 rounded-lg border border-line bg-surface p-4 text-left transition-colors hover:border-line-strong hover:bg-surface-raised sm:p-5"
+              className="flex w-full flex-col items-start gap-2 rounded-lg border border-line bg-surface p-4 text-start transition-colors hover:border-line-strong hover:bg-surface-raised sm:p-5"
             >
               <Badge tone={example.mode === 'text' ? 'accent' : 'neutral'}>{MODE_LABELS[example.mode]}</Badge>
               <span className="font-serif text-[17px] leading-6 font-semibold text-fg">{example.title}</span>

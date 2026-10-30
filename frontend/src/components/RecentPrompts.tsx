@@ -53,7 +53,7 @@ export default function RecentPrompts({ items, onOpen, onClear }: RecentPromptsP
               <button
                 type="button"
                 onClick={() => onOpen(item)}
-                className="flex min-h-control w-full flex-col gap-1 rounded-md border border-line bg-surface-sunken px-3 py-2.5 text-left transition-colors hover:border-line-strong hover:bg-surface-raised"
+                className="flex min-h-control w-full flex-col gap-1 rounded-md border border-line bg-surface-sunken px-3 py-2.5 text-start transition-colors hover:border-line-strong hover:bg-surface-raised"
               >
                 <span className="line-clamp-2 text-sm text-fg">{item.inputSnippet || '(no text)'}</span>
                 <span className="text-xs text-fg-subtle">

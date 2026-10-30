@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import type { GenerateRequest } from './types.ts'
+import type { GenerateRequest, Mode } from './types.ts'
 import type { Example } from './content/examples.ts'
 import { ApiError, generatePrompt } from './api/client.ts'
 import { useModeParam } from './hooks/useModeParam.ts'
-import { clearDraft } from './hooks/useDraft.ts'
+import { DEFAULT_LANGUAGE } from './content/languages.ts'
+import { clearDraft, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
 import { useRecentPrompts, type RecentPrompt } from './hooks/useRecentPrompts.ts'
 import { useToast } from './components/toast/useToast.ts'
 import Header from './components/Header.tsx'
@@ -26,7 +27,13 @@ function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ block: 'start' })
 }
 
-// What the user typed, for the Recent list: the text, or the goal in MCQ mode.
+// The saved-draft key of each mode that has one ("Start over" clears it).
+const DRAFT_KEYS: Partial<Record<Mode, string>> = {
+  text: TEXT_DRAFT_KEY,
+  native: nativeDraftKey(DEFAULT_LANGUAGE),
+}
+
+// What the user typed, for the Recent list: the text (English, in native mode), or the MCQ goal.
 function inputOf(request: GenerateRequest): string {
   return request.text ?? request.goal ?? ''
 }
@@ -44,10 +51,18 @@ export default function App() {
   const [lastRequest, setLastRequest] = useState<GenerateRequest | null>(null)
   // Bumped on "Start over" or an example click to reset (remount) the mode's form.
   const [formKey, setFormKey] = useState(0)
-  // Text an example card wants in the Free text box ('' = restore the saved draft instead).
-  const [draft, setDraft] = useState('')
+  // Text an example card wants in a mode's input. Used once: switching tabs drops it, so coming
+  // back restores the saved draft (with the user's edits) instead of the example again.
+  const [prefill, setPrefill] = useState<{ mode: Mode; text: string } | null>(null)
+  const initialText = prefill?.mode === mode ? prefill.text : ''
 
-  async function handleSubmit(request: GenerateRequest) {
+  function changeMode(next: Mode) {
+    setPrefill(null)
+    setMode(next)
+  }
+
+  // Resolves to true when the prompt is on screen, so a multi-step mode knows how it went.
+  async function handleSubmit(request: GenerateRequest): Promise<boolean> {
     setLoading(true)
     setError(null)
     setPrompt(null)
@@ -58,11 +73,13 @@ export default function App() {
       const res = await generatePrompt(request)
       setPrompt(res.prompt)
       recent.add({ mode: request.mode, input: inputOf(request), prompt: res.prompt })
+      return true
     } catch (e) {
       const message = e instanceof ApiError ? e.message : 'Something went wrong.'
       // Both: the inline error stays next to the input, the toast makes sure it's noticed.
       setError(message)
       toast.error(message)
+      return false
     } finally {
       setLoading(false)
     }
@@ -76,8 +93,9 @@ export default function App() {
     setPrompt(null)
     setError(null)
     setLastRequest(null)
-    setDraft('')
-    clearDraft()
+    setPrefill(null)
+    const draftKey = DRAFT_KEYS[mode]
+    if (draftKey) clearDraft(draftKey)
     setFormKey((k) => k + 1)
     window.scrollTo({ top: 0 })
   }
@@ -85,8 +103,8 @@ export default function App() {
   function pickExample(example: Example) {
     setMode(example.mode)
     setError(null)
-    // Only Free text is built so far, so only it takes the prefill (see content/examples.ts).
-    setDraft(example.mode === 'text' ? (example.prefill ?? '') : '')
+    // Free text and Your language take the example's text (see content/examples.ts).
+    setPrefill(example.prefill ? { mode: example.mode, text: example.prefill } : null)
     setFormKey((k) => k + 1)
     scrollToId('modes')
   }
@@ -116,13 +134,27 @@ export default function App() {
               left, the prompt panel on the right spanning both rows. */}
           <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
             <div id="modes" className="flex min-w-0 flex-col gap-4">
-              <ModePicker mode={mode} onChange={setMode} />
+              <ModePicker mode={mode} onChange={changeMode} />
               <div role="tabpanel" id={`${MODE_ID_PREFIX}-panel`} aria-labelledby={`${MODE_ID_PREFIX}-tab-${mode}`}>
                 {mode === 'text' && (
-                  <TextMode key={formKey} initialText={draft} onSubmit={handleSubmit} loading={loading} error={error} />
+                  <TextMode
+                    key={formKey}
+                    initialText={initialText}
+                    onSubmit={handleSubmit}
+                    loading={loading}
+                    error={error}
+                  />
                 )}
                 {mode === 'mcq' && <McqMode />}
-                {mode === 'native' && <NativeLanguageMode />}
+                {mode === 'native' && (
+                  <NativeLanguageMode
+                    key={formKey}
+                    initialText={initialText}
+                    onSubmit={handleSubmit}
+                    loading={loading}
+                    error={error}
+                  />
+                )}
                 {mode === 'hybrid' && <HybridMode />}
               </div>
             </div>

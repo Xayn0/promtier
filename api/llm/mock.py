@@ -125,6 +125,10 @@ def _generate(brief: str) -> str:
     ]
     if details:
         parts += ["", "## Details from the user", details]
+    # Native mode: the brief says which language the user started in (the text is already English).
+    original = re.search(r"^Originally written in: (\w+)", brief, re.M)
+    if original:
+        parts += ["", "## Note", f"Originally written in {original.group(1)}; this is the user's English version."]
     parts += [
         "",
         "## Constraints",

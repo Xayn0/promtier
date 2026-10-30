@@ -72,7 +72,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-md border border-line-strong bg-surface-raised py-2 pr-2 pl-4 text-sm text-fg shadow-lg shadow-black/30 motion-safe:animate-toast-in"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-md border border-line-strong bg-surface-raised py-2 pe-2 ps-4 text-sm text-fg shadow-lg shadow-black/30 motion-safe:animate-toast-in"
           >
             <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${VARIANTS[toast.variant].dot}`} />
             <span className="sr-only">{VARIANTS[toast.variant].label}: </span>
