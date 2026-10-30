@@ -85,8 +85,9 @@ class TaskSettings:
     # temperature: how much randomness the model uses when picking words. 0 = always the most
     # likely wording (right for translation), higher = more varied (fine for writing a prompt).
     temperature: float
-    # The longest reply allowed, in tokens (word pieces). Reasoning models spend some of it
-    # thinking before they answer, so these leave room for that.
+    # The longest reply allowed, in tokens (word pieces, about 3/4 of a word each). Thinking is
+    # switched off, so these only need to fit the answer. Keep them modest: Groq counts the
+    # requested max_tokens against its per-minute token limit, so big caps use up the free tier.
     max_tokens: int
     # JSON mode: ask the API to make the model reply with a valid JSON object only. Models that
     # don't support it ignore the setting, and engine.py still validates the reply either way.
@@ -94,9 +95,9 @@ class TaskSettings:
 
 
 TASKS: dict[Task, TaskSettings] = {
-    "generate": TaskSettings(temperature=0.4, max_tokens=4000),
-    "next_question": TaskSettings(temperature=0.2, max_tokens=3000, json=True),
-    "translate": TaskSettings(temperature=0.0, max_tokens=3000),
+    "generate": TaskSettings(temperature=0.4, max_tokens=1500),
+    "next_question": TaskSettings(temperature=0.2, max_tokens=700, json=True),
+    "translate": TaskSettings(temperature=0.0, max_tokens=1200),
 }
 
 

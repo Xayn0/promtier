@@ -19,7 +19,7 @@ In `promtier/.env` (gitignored; never commit it or paste a key anywhere):
 
 ```
 LLM_PROVIDER=chain
-LLM_CHAIN=groq:openai/gpt-oss-120b,openrouter:nvidia/nemotron-3.5-super-vl:free
+LLM_CHAIN=groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-120b,openrouter:nvidia/nemotron-3.5-super-vl:free
 GROQ_API_KEY=gsk_...                # console.groq.com/keys
 LLM_API_KEY=sk-or-v1-...            # OpenRouter: openrouter.ai/settings/keys
 LLM_FALLBACK_MODELS=dots-studio/dots-3-note-preview:free   # OpenRouter's own backup model
@@ -71,8 +71,9 @@ an MCQ chain, a hybrid chain, one German→English translation and one generate.
 
 | Model | Valid JSON | Questions | Translation | Prompt quality | Speed | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
-| Groq `openai/gpt-oss-120b` (31 Oct) | all | adaptive; hybrid asked 1 question and marked it `isLast`; MCQ asked 4 sensible ones (tone, reason, length, subject) without stopping yet | faithful | good, a little shorter: role/task/context/requirements/format | **0.4-0.5 s per call**, ~2 s for a whole interview | **chosen: first in the chain** |
-| `nvidia/nemotron-3.5-super-vl:free` | all | adaptive, used `isLast` (MCQ 2, hybrid 3) | faithful | good: role/task/constraints, placeholders, honoured "no reason" | 1-7 s per call, 15-40 s for a generate at busy times | **backup: second in the chain** |
+| Groq `qwen/qwen3.8-27b` (31 Oct, the user's pick) | all | adaptive and compact: MCQ 2 questions ending `isLast`, hybrid 2 then done | faithful | good, concise, placeholders, no invented reason | **0.3-0.6 s per call** | **first in the chain** |
+| Groq `openai/gpt-oss-120b` (31 Oct) | all | adaptive; hybrid asked 1 question and marked it `isLast`; MCQ asked 4 sensible ones (tone, reason, length, subject) without stopping yet | faithful | good, a little shorter: role/task/context/requirements/format | **0.4-0.5 s per call**, ~2 s for a whole interview | **second in the chain** (Groq's limits are per model, so it adds capacity) |
+| `nvidia/nemotron-3.5-super-vl:free` | all | adaptive, used `isLast` (MCQ 2, hybrid 3) | faithful | good: role/task/constraints, placeholders, honoured "no reason" | 1-7 s per call, 15-40 s for a generate at busy times | **last in the chain** (OpenRouter) |
 | `nvidia/nemotron-3-ultra-550b-a55b:free` | all | slightly richer | faithful | good, more detailed | ~40 s per call | too slow for serverless (always over the 25 s deadline) |
 | `dots-studio/dots-3-note-preview:free` | yes (1 probe) | sensible | not tested | not tested | ~11 s | **fallback** |
 | `thinkingmachines/inkling:free` | – | – | – | – | – | not usable: 403, only through agent apps |
@@ -83,6 +84,8 @@ Lessons, already handled in the code:
   came back empty. Reasoning is switched off (`PROVIDERS` in `openai_compat.py`), which also made
   calls far faster (about 1 s for a question).
 - Free models are slow at busy times, so there is a hard total deadline per call (below).
+- Groq counts the requested `max_tokens` against its per-minute token limit, so the caps are kept
+  modest (`TASKS` in `openai_compat.py`): with thinking off, they only need to fit the answer.
 
 Real calls used for the whole LLM step (probes, eval, smoke test): about 36 of OpenRouter's
 ~50/day. The Groq eval added 8 Groq calls (separate quota).
