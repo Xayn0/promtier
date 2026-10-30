@@ -7,7 +7,7 @@ from api.schemas import GenerateRequest
 def test_brief_treats_native_text_as_english():
     brief = build_brief(GenerateRequest(mode="native", text="Plan a surprise party", language="de"))
     assert "Originally written in: German (the text below is the English version)" in brief
-    assert "Text:\nPlan a surprise party" in brief
+    assert "<user_request>\nPlan a surprise party\n</user_request>" in brief
 
 
 def test_generate_native_works_from_the_english_text(client):

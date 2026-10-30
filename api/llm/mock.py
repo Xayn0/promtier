@@ -79,7 +79,7 @@ class MockProvider(LLMProvider):
         time.sleep(DELAY_SECONDS)
         # Unlike a real provider, the mock branches on `task` (see provider.py).
         if task == "translate":
-            return f"[mock translation] {user}"
+            return f"[mock translation] {_section(user, 'text') or user}"
         if task == "next_question":
             return _next_question(user)
         return _generate(user)
@@ -89,7 +89,7 @@ def _next_question(brief: str) -> str:
     """Return the next question as a JSON *string*, the way a real model would reply, so the
     engine's JSON parsing and validation get exercised."""
     asked = re.findall(r"\[id: ([\w-]+)\]", brief)
-    context = _section(brief, "Text") if re.search(r"^Mode: hybrid", brief, re.M) else None
+    context = _section(brief, "context") if re.search(r"^Mode: hybrid", brief, re.M) else None
     planned, complete = _planned_questions(brief, context)
     remaining = [q for q in planned if q["id"] not in asked]
     if not remaining:
@@ -147,13 +147,13 @@ def _planned_questions(brief: str, context: str | None) -> tuple[list[dict], boo
 
 
 def _section(brief: str, name: str) -> str | None:
-    """Pull one "Name:" block out of the brief (it runs until the next blank line)."""
-    match = re.search(rf"^{name}:\n(.*?)(?:\n\n|\Z)", brief, re.S | re.M)
+    """Pull the user's text out of one <name>...</name> block of the brief (engine.tagged)."""
+    match = re.search(rf"<{name}>\n(.*?)\n</{name}>", brief, re.S)
     return match.group(1).strip() if match else None
 
 
 def _generate(brief: str) -> str:
-    task = _section(brief, "Text") or _section(brief, "Goal") or "Help the user with their request."
+    task = _section(brief, "user_request") or _section(brief, "goal") or "Help the user with their request."
     answers = re.findall(r"^\d+\. (.*) \[id: [\w-]+\]\n\s*Answer: (.*)$", brief, re.M)
     details = "\n".join(f"- {question} {answer}" for question, answer in answers)
 

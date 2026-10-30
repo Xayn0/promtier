@@ -95,8 +95,8 @@ class TaskSettings:
 
 
 TASKS: dict[Task, TaskSettings] = {
-    "generate": TaskSettings(temperature=0.4, max_tokens=1500),
-    "next_question": TaskSettings(temperature=0.2, max_tokens=700, json=True),
+    "generate": TaskSettings(temperature=0.4, max_tokens=1000),
+    "next_question": TaskSettings(temperature=0.2, max_tokens=500, json=True),
     "translate": TaskSettings(temperature=0.0, max_tokens=1200),
 }
 
