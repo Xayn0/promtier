@@ -1,21 +1,22 @@
-"""The interface every LLM backend implements, so routes don't care which one is used."""
+"""The interface every LLM backend implements, so the engine doesn't care which one is used.
 
-import os
+LLMProvider is an abstract base class (ABC): it only declares the `complete` method and
+can't be used on its own. A concrete provider (MockProvider now, a Claude provider in the
+LLM step) subclasses it and fills `complete` in. Python refuses to create a subclass
+instance that forgot to implement it, so every provider is guaranteed to have the method.
+"""
+
 from abc import ABC, abstractmethod
+from typing import Literal
+
+Task = Literal["generate", "next_question", "translate"]
 
 
 class LLMProvider(ABC):
     @abstractmethod
-    def complete(self, system: str, user: str) -> str:
-        """Send one system + user message and return the model's text reply."""
+    def complete(self, task: Task, system: str, user: str) -> str:
+        """Send one system + user message and return the model's text reply.
 
-
-def get_provider() -> LLMProvider:
-    """Pick the provider from the LLM_PROVIDER env var (default: gemini)."""
-    name = os.getenv("LLM_PROVIDER", "gemini").lower()
-    if name == "gemini":
-        from api.llm.gemini import GeminiProvider
-
-        return GeminiProvider()
-    # TODO (later): "claude" -> ClaudeProvider from api.llm.claude
-    raise ValueError(f"Unknown LLM_PROVIDER: {name}")
+        A real provider ignores `task` and just sends `system` and `user` to the model.
+        The mock uses `task` to decide what fake reply to return.
+        """

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { GeneratePromptRequest, Mode } from './types.ts'
-import { generatePrompt } from './api/client.ts'
+import type { GenerateRequest, Mode } from './types.ts'
+import { ApiError, generatePrompt } from './api/client.ts'
 import ModePicker, { MODE_ID_PREFIX } from './components/ModePicker.tsx'
 import ResultView from './components/ResultView.tsx'
 import Badge from './components/ui/Badge.tsx'
@@ -17,7 +17,7 @@ export default function App() {
   // Bumped on "Start over" to reset the mode's form.
   const [formKey, setFormKey] = useState(0)
 
-  async function handleSubmit(request: GeneratePromptRequest) {
+  async function handleSubmit(request: GenerateRequest) {
     setLoading(true)
     setError(null)
     setPrompt(null)
@@ -29,7 +29,7 @@ export default function App() {
         document.getElementById('prompt')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.')
+      setError(e instanceof ApiError ? e.message : 'Something went wrong.')
     } finally {
       setLoading(false)
     }
@@ -47,7 +47,10 @@ export default function App() {
       <header className="sticky top-0 z-10 border-b border-line bg-header">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <a href="/" className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-sm bg-accent font-serif text-base font-bold text-on-accent">
+            <span
+              aria-hidden="true"
+              className="flex size-7 items-center justify-center rounded-sm bg-accent font-serif text-base font-bold text-on-accent"
+            >
               P
             </span>
             <span className="font-serif text-xl font-semibold tracking-tight">Promtier</span>
@@ -68,7 +71,8 @@ export default function App() {
         <div className="flex flex-col gap-2">
           <h1 className="text-[30px] leading-9 sm:text-[44px] sm:leading-[50px]">What do you want the AI to do?</h1>
           <p className="max-w-2xl text-fg-muted">
-            Tell Promtier what you want, your way, and get back a clear, well-structured English prompt for any AI model.
+            Tell Promtier what you want, your way, and get back a clear, well-structured English prompt for any AI
+            model.
           </p>
         </div>
 

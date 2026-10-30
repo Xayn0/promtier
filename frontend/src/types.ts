@@ -1,28 +1,78 @@
-// Types shared by the frontend. Keep in sync with the request/response shapes in api/routes/.
+// Mirror of api/schemas.py: change both together.
+// The backend's JSON is camelCase (see CamelModel there), so these names match it exactly.
 
-export type Mode = 'mcq' | 'text' | 'native' | 'hybrid'
+export type Mode = 'text' | 'mcq' | 'native' | 'hybrid'
+// Only German for now; 'ar' (Arabic) comes later.
+export type Language = 'de'
 
-// TODO (Step 2): confirm these shapes once the endpoints exist.
-export interface McqQuestion {
+// The plan's cap on answered questions in one chain.
+export const MAX_HISTORY = 25
+
+export interface Option {
   id: string
-  question: string
-  options: string[]
+  label: string
 }
 
-export interface McqAnswer {
-  questionId: string
-  answer: string // one of the options, or free text for "other"
+export interface Question {
+  id: string
+  type: 'single' | 'multi' | 'text' | 'yesno'
+  text: string
+  // 0-8 options; required for single/multi.
+  options: Option[]
+  allowOther: boolean
 }
 
-export interface GeneratePromptRequest {
+export interface Answer {
+  // For yesno questions: ['yes'] or ['no'].
+  optionIds: string[]
+  otherText?: string | null
+  text?: string | null
+}
+
+export interface QAItem {
+  question: Question
+  answer: Answer
+}
+
+// POST /api/generate. Per mode: text/hybrid need text; mcq needs goal; native needs text + language.
+export interface GenerateRequest {
   mode: Mode
-  answers?: McqAnswer[]
-  text?: string
-  // TODO: language code for native mode ('de' first, 'ar' later).
-  language?: string
+  text?: string // max 4000 characters
+  goal?: string // max 500 characters
+  history?: QAItem[] // max 25 items
+  language?: Language
 }
 
-export interface GeneratePromptResponse {
+export interface GenerateResponse {
   prompt: string
-  // TODO: maybe also return the English translation for native/hybrid mode.
+}
+
+// POST /api/next-question
+export interface NextQuestionRequest {
+  mode: 'mcq' | 'hybrid'
+  goal?: string
+  contextText?: string
+  history?: QAItem[]
+}
+
+// A discriminated union: check `done` and TypeScript knows whether `question` exists.
+export type NextQuestionResponse = { done: false; question: Question } | { done: true }
+
+// POST /api/translate
+export interface TranslateRequest {
+  text: string
+  language: Language
+}
+
+export interface TranslateResponse {
+  english: string
+}
+
+// The error body every endpoint returns on failure (api/errors.py).
+export interface ApiErrorBody {
+  error: {
+    code: string
+    message: string
+    details?: { field: string; message: string }[]
+  }
 }

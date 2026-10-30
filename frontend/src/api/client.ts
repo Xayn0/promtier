@@ -1,52 +1,73 @@
 // Calls to the FastAPI backend. All endpoints live under /api (proxied to :8000 in dev).
 
 import type {
-  GeneratePromptRequest,
-  GeneratePromptResponse,
-  McqQuestion,
+  ApiErrorBody,
+  GenerateRequest,
+  GenerateResponse,
+  NextQuestionRequest,
+  NextQuestionResponse,
+  TranslateRequest,
+  TranslateResponse,
 } from '../types.ts'
 
-// FastAPI errors look like { detail: "..." } (or a list of validation errors).
-async function errorMessage(res: Response): Promise<string> {
-  try {
-    const body = await res.json()
-    if (typeof body.detail === 'string') return body.detail
-  } catch {
-    // not JSON; fall through
+// Every failed call throws one of these. `code` is the backend's error code (validation,
+// rate_limited, missing_key, upstream, internal), or 'network' when the API can't be reached.
+// `message` is safe to show to the user.
+export class ApiError extends Error {
+  readonly code: string
+  readonly status: number
+
+  constructor(code: string, message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.status = status
   }
-  return `Request failed (${res.status})`
 }
 
-export async function health(): Promise<{ status: string }> {
-  const res = await fetch('/api/health')
-  if (!res.ok) throw new Error(`Health check failed: ${res.status}`)
-  return res.json()
+function isErrorBody(body: unknown): body is ApiErrorBody {
+  const error = (body as ApiErrorBody | null)?.error
+  return typeof error?.code === 'string' && typeof error.message === 'string'
 }
 
-// TODO (Step 2): POST /api/questions { goal } -> MCQ questions tailored to the goal.
-export async function getQuestions(_goal: string): Promise<McqQuestion[]> {
-  throw new Error('not implemented')
-}
-
-// TODO (Step 2): POST /api/translate { text, language } -> English text.
-export async function translate(_text: string, _language: string): Promise<string> {
-  throw new Error('not implemented')
-}
-
-export async function generatePrompt(
-  request: GeneratePromptRequest,
-): Promise<GeneratePromptResponse> {
+async function request<T>(path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
+    res = await fetch(`/api${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error("Can't reach the Promtier API. Is the backend running?")
+    throw new ApiError('network', "Can't reach the Promtier API. Is the backend running?", 0)
   }
-  if (!res.ok) throw new Error(await errorMessage(res))
-  return res.json()
+
+  let data: unknown = null
+  try {
+    data = await res.json()
+  } catch {
+    // not JSON (e.g. a proxy error page); handled below
+  }
+
+  if (!res.ok) {
+    if (isErrorBody(data)) throw new ApiError(data.error.code, data.error.message, res.status)
+    throw new ApiError('unknown', `Request failed (${res.status})`, res.status)
+  }
+  return data as T
 }
 
+export function health(): Promise<{ status: string }> {
+  return request('/health')
+}
+
+export function generatePrompt(req: GenerateRequest): Promise<GenerateResponse> {
+  return request('/generate', req)
+}
+
+export function nextQuestion(req: NextQuestionRequest): Promise<NextQuestionResponse> {
+  return request('/next-question', req)
+}
+
+export function translate(req: TranslateRequest): Promise<TranslateResponse> {
+  return request('/translate', req)
+}

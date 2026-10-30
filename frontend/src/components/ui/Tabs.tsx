@@ -21,9 +21,13 @@ export default function Tabs<T extends string>({ label, items, value, onChange, 
     const last = items.length - 1
     const next =
       e.key === 'ArrowRight' || e.key === 'ArrowDown'
-        ? index === last ? 0 : index + 1
+        ? index === last
+          ? 0
+          : index + 1
         : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-          ? index === 0 ? last : index - 1
+          ? index === 0
+            ? last
+            : index - 1
           : e.key === 'Home'
             ? 0
             : e.key === 'End'

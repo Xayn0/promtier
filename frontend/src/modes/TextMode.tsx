@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { GeneratePromptRequest } from '../types.ts'
+import type { GenerateRequest } from '../types.ts'
 import Button from '../components/ui/Button.tsx'
 import Card from '../components/ui/Card.tsx'
 import Textarea from '../components/ui/Textarea.tsx'
 
 interface TextModeProps {
-  onSubmit: (request: GeneratePromptRequest) => void
+  onSubmit: (request: GenerateRequest) => void
   loading: boolean
   error: string | null
 }

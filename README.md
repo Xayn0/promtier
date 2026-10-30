@@ -2,10 +2,10 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** preMVP. The full UI is built and works on phones and desktops. Only the **Free text** mode works: `POST /api/generate` echoes your text back as the prompt (no LLM yet). Multiple choice, Deutsch and Hybrid show "Coming soon". Next steps:
-- Step 2: the prompt engine (LLM provider + system prompt) behind `/api/generate`, plus the questions and translate endpoints
-- Step 3: the remaining modes UI
-- Step 4: deploy to Vercel
+**Status:** Phase 1 (API layer + mock LLM). The full UI is built and works on phones and desktops. The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, but they're backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Only the **Free text** mode is wired up in the UI; Multiple choice, Deutsch and Hybrid show "Coming soon". Next:
+- the LLM step: a real provider and the system prompts in `api/prompts/`
+- the remaining modes UI
+- deploy to Vercel
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
@@ -15,21 +15,27 @@ Helps you write better prompts for LLMs. You tell Promtier what you want in one 
 
 ## Folder layout
 ```
-frontend/          React + Vite + TypeScript + Tailwind v4
-  src/api/         calls to the backend
-  src/components/  shared UI (mode picker, result view)
-  src/modes/       one component per input mode
-api/               FastAPI (Python), in Vercel's Python layout
-  index.py         the app; all routes live under /api
-  routes/          questions, translate, generate
-  llm/             LLM provider abstraction (Gemini first, Claude later)
-  prompts/         the system prompt
-vercel.json        deploy config
-.env.example       environment variables to copy into .env
+frontend/             React + Vite + TypeScript + Tailwind v4
+  src/types.ts        request/response types (mirror of api/schemas.py: change both together)
+  src/api/client.ts   typed calls to the backend; failures throw ApiError
+  src/components/     shared UI (mode picker, result view, ui/ controls)
+  src/modes/          one component per input mode
+  eslint.config.js    lint rules; .prettierrc is the formatting style
+api/                  FastAPI (Python), in Vercel's Python layout
+  index.py            the app: routers under /api, error handlers, CORS, /api/health
+  schemas.py          Pydantic models for every request/response (the API contract)
+  errors.py           AppError and the {"error": {"code", "message"}} handlers
+  engine.py           the prompt engine; the only code that calls the LLM provider
+  routes/             thin routers: generate, next_question, translate
+  llm/                LLMProvider interface, the mock, get_provider() (LLM_PROVIDER env var)
+  prompts/            one system prompt per task (placeholders until the LLM step)
+.vscode/              format-on-save with Prettier, recommended extensions
+vercel.json           deploy config
+.env.example          environment variables to copy into .env
 ```
 
 ## Run locally
-You need Node 20+ and Python 3.10+. No `.env` is needed for the preMVP (there's no LLM call yet).
+You need Node 20+ and Python 3.10+. No `.env` is needed yet: `LLM_PROVIDER` defaults to `mock`, which needs no API key.
 
 Backend, in a terminal at the repo root (Windows PowerShell):
 ```
@@ -38,7 +44,7 @@ api\.venv\Scripts\Activate.ps1
 pip install -r api\requirements.txt
 uvicorn api.index:app --reload --port 8000
 ```
-On macOS/Linux, activate with `source api/.venv/bin/activate`. Check it at http://localhost:8000/api/health (and the API docs at http://localhost:8000/docs).
+On macOS/Linux, activate with `source api/.venv/bin/activate`. Check it at http://localhost:8000/api/health and try every route from the interactive API docs at http://localhost:8000/docs.
 
 Frontend, in a second terminal:
 ```
@@ -48,10 +54,12 @@ npm run dev
 ```
 Open http://localhost:5173. The Vite dev server proxies `/api` to `http://localhost:8000`, so start the backend first. To try it on your phone, run `npm run dev -- --host` and open the Network URL it prints (same Wi-Fi).
 
+Code style, from `frontend/`: `npm run lint` (ESLint), `npm run format` (Prettier rewrites files) and `npm run format:check` (Prettier checks only). In VS Code, install the recommended extensions and files format on save.
+
 ## Design
 Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI, JetBrains Mono for prompts. The tokens are a Tailwind v4 `@theme` in `frontend/src/index.css` (class names match token names, e.g. `bg-surface`, `text-fg-muted`, `bg-paper text-ink`). Shared controls are in `frontend/src/components/ui/`.
 
 ## Notes
-- **LLM:** Gemini first (free tier). A Claude provider gets added later through the same `LLMProvider` interface. The Claude API is billed separately from a claude.ai subscription.
+- **LLM:** a mock for now. The real provider plugs into `api/llm/__init__.py` through the same `LLMProvider` interface, chosen with `LLM_PROVIDER`. API usage is billed separately from a claude.ai subscription.
 - **Database:** Supabase isn't used in v1 (no accounts or history). It would be added later for saved prompts.
 - TODO (Step 4): verify `vercel.json` (build command, output dir, `/api` rewrite) with a real Vercel deploy.
