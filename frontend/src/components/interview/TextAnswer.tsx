@@ -17,7 +17,7 @@ export default function TextAnswer({ question, answer, onChange }: TextAnswerPro
       rows={3}
       maxLength={1000}
       placeholder="Type your answer"
-      className="w-full resize-y rounded-md border border-line-strong bg-surface-sunken px-3 py-3 text-base text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none sm:text-[15px]"
+      className="w-full resize-y rounded-md border border-line-input bg-surface-sunken px-3 py-3 text-base text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none sm:text-[15px]"
     />
   )
 }

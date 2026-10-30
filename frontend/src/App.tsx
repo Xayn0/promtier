@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { GenerateRequest, Mode } from './types.ts'
 import type { Example } from './content/examples.ts'
-import { ApiError, generatePrompt } from './api/client.ts'
+import { generatePrompt } from './api/client.ts'
+import { describeError, type DescribedError } from './content/errors.ts'
 import { useModeParam } from './hooks/useModeParam.ts'
 import { DEFAULT_LANGUAGE } from './content/languages.ts'
 import { clearDraft, hybridDraftKey, MCQ_GOAL_DRAFT_KEY, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
@@ -47,7 +48,10 @@ export default function App() {
   const recent = useRecentPrompts()
   const [prompt, setPrompt] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // The last /generate failure (friendly copy from content/errors.ts). Its message is also shown
+  // next to the input, and the prompt panel offers Try again when it can help.
+  const [failure, setFailure] = useState<DescribedError | null>(null)
+  const error = failure?.message ?? null
   // The request behind the prompt on screen, so Regenerate can send it again. null when the
   // prompt came from the Recent list (only a snippet of its input is kept).
   const [lastRequest, setLastRequest] = useState<GenerateRequest | null>(null)
@@ -66,7 +70,7 @@ export default function App() {
   // Resolves to true when the prompt is on screen, so a multi-step mode knows how it went.
   async function handleSubmit(request: GenerateRequest): Promise<boolean> {
     setLoading(true)
-    setError(null)
+    setFailure(null)
     setPrompt(null)
     setLastRequest(request)
     // On stacked layouts, bring the panel into view so the loading skeleton is seen.
@@ -77,10 +81,10 @@ export default function App() {
       recent.add({ mode: request.mode, input: inputOf(request), prompt: res.prompt })
       return true
     } catch (e) {
-      const message = e instanceof ApiError ? e.message : 'Something went wrong.'
+      const described = describeError(e)
       // Both: the inline error stays next to the input, the toast makes sure it's noticed.
-      setError(message)
-      toast.error(message)
+      setFailure(described)
+      toast.error(`${described.title}. ${described.message}`)
       return false
     } finally {
       setLoading(false)
@@ -93,7 +97,7 @@ export default function App() {
 
   function startOver() {
     setPrompt(null)
-    setError(null)
+    setFailure(null)
     setLastRequest(null)
     setPrefill(null)
     DRAFT_KEYS[mode]?.forEach(clearDraft)
@@ -103,7 +107,7 @@ export default function App() {
 
   function pickExample(example: Example) {
     setMode(example.mode)
-    setError(null)
+    setFailure(null)
     // Each mode takes the example's text: the input, or the goal for Multiple choice.
     setPrefill(example.prefill ? { mode: example.mode, text: example.prefill } : null)
     setFormKey((k) => k + 1)
@@ -112,16 +116,29 @@ export default function App() {
 
   function openRecent(item: RecentPrompt) {
     setPrompt(item.prompt)
-    setError(null)
+    setFailure(null)
     setLastRequest(null)
     scrollToId('prompt')
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
+      {/* A skip link: the first thing Tab reaches. It's invisible until focused, then jumps
+          keyboard and screen-reader users past the header straight to the content. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-on-accent"
+      >
+        Skip to main content
+      </a>
       <Header />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-8 sm:gap-20 sm:px-6 sm:py-12">
+      {/* tabIndex={-1} lets the skip link move focus here (main isn't focusable otherwise). */}
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-8 focus:outline-none sm:gap-20 sm:px-6 sm:py-12"
+      >
         <div className="flex flex-col gap-6 sm:gap-8">
           <div className="flex flex-col gap-2">
             <h1 className="text-[30px] leading-9 sm:text-[44px] sm:leading-[50px]">What do you want the AI to do?</h1>
@@ -170,14 +187,14 @@ export default function App() {
                 loading={loading}
                 onStartOver={startOver}
                 onRegenerate={lastRequest ? regenerate : undefined}
+                failure={failure}
+                onRetry={failure?.retry && lastRequest ? regenerate : undefined}
               />
             </div>
 
-            {recent.items.length > 0 && (
-              <div className="min-w-0 lg:col-start-1">
-                <RecentPrompts items={recent.items} onOpen={openRecent} onClear={recent.clear} />
-              </div>
-            )}
+            <div className="min-w-0 lg:col-start-1">
+              <RecentPrompts items={recent.items} onOpen={openRecent} onClear={recent.clear} />
+            </div>
           </div>
         </div>
 

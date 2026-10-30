@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { RecentPrompt } from '../hooks/useRecentPrompts.ts'
 import { MODE_LABELS } from '../content/modes.ts'
+import TextButton from './ui/TextButton.tsx'
 
 interface RecentPromptsProps {
   items: RecentPrompt[]
@@ -25,6 +26,23 @@ function timeAgo(createdAt: number, now = Date.now()): string {
 export default function RecentPrompts({ items, onOpen, onClear }: RecentPromptsProps) {
   const [open, setOpen] = useState(false)
 
+  // The empty state: say what this box is for, so it isn't a mystery before the first prompt.
+  if (items.length === 0) {
+    return (
+      <section
+        aria-labelledby="recent-title"
+        className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 sm:p-6"
+      >
+        <h2 id="recent-title" className="text-[21px] leading-7">
+          Recent
+        </h2>
+        <p className="text-sm text-fg-muted">
+          No prompts yet. The last 10 you generate are kept here, in this browser only.
+        </p>
+      </section>
+    )
+  }
+
   return (
     <section
       aria-labelledby="recent-title"
@@ -35,15 +53,14 @@ export default function RecentPrompts({ items, onOpen, onClear }: RecentPromptsP
           Recent <span className="font-sans text-sm font-normal text-fg-subtle">({items.length})</span>
         </h2>
         {/* aria-expanded tells screen readers whether the list this button controls is open. */}
-        <button
-          type="button"
+        <TextButton
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="recent-list"
-          className="min-h-control rounded-sm px-3 text-sm text-fg-muted hover:bg-surface-raised hover:text-fg lg:hidden"
+          className="lg:hidden"
         >
           {open ? 'Hide' : 'Show'}
-        </button>
+        </TextButton>
       </div>
 
       <div id="recent-list" className={`${open ? 'flex' : 'hidden'} flex-col gap-3 lg:flex`}>
@@ -65,13 +82,9 @@ export default function RecentPrompts({ items, onOpen, onClear }: RecentPromptsP
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-fg-subtle">Kept only in this browser. Promtier stores nothing on its servers.</p>
-          <button
-            type="button"
-            onClick={onClear}
-            className="min-h-control rounded-sm px-3 text-sm text-fg-muted hover:bg-surface-raised hover:text-danger"
-          >
+          <TextButton tone="danger" onClick={onClear}>
             Clear history
-          </button>
+          </TextButton>
         </div>
       </div>
     </section>

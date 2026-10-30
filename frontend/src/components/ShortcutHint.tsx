@@ -1,4 +1,4 @@
-import { modKeyLabel } from '../lib/text.ts'
+import { modKeyLabel } from '../lib/keyboard.ts'
 
 const MOD_KEY = modKeyLabel()
 

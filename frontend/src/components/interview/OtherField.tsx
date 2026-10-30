@@ -18,7 +18,7 @@ export default function OtherField({ value, onChange }: OtherFieldProps) {
       onChange={(e) => onChange(e.target.value)}
       maxLength={500}
       placeholder="Type your own answer"
-      className="min-h-control w-full rounded-md border border-line-strong bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none sm:text-[15px]"
+      className="min-h-control w-full rounded-md border border-line-input bg-surface-sunken px-3 text-base text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none sm:text-[15px]"
     />
   )
 }

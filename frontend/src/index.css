@@ -16,9 +16,11 @@
   --color-surface-raised: #3a362f;
   --color-line: #38342e;
   --color-line-strong: #45403a;
+  /* Text-field borders: WCAG wants 3:1 for the edge of an input (line-strong is only 1.6:1). */
+  --color-line-input: #756e62;
   --color-fg: #f2ebdd;
   --color-fg-muted: #b5ac9c;
-  --color-fg-subtle: #a49a89;
+  --color-fg-subtle: #a89e8d; /* Phase 7: was #a49a89 (4.32:1 on surface-raised), now 4.54:1 */
   --color-accent: #e39b54;
   --color-accent-hover: #ebab6c;
   --color-on-accent: #1a1916;
@@ -106,7 +108,26 @@
   h3 {
     @apply font-serif font-semibold tracking-tight text-fg;
   }
+  /* The keyboard focus ring. :focus-visible matches when the browser decides focus should show
+     (keyboard use), not on every mouse click. Accent on the dark surfaces is 6.7:1 or more. */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
+  }
+  /* On the paper panel the accent ring would be too faint (1.6:1), so it's ink there (10.6:1). */
+  .bg-paper :focus-visible {
+    @apply outline-ink;
+  }
+}
+
+/* Reduced motion: if the user's OS asks for less motion, switch off every animation and
+   transition (the skeleton pulse, toasts sliding in, spinners, hover fades) in one place. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

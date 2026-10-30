@@ -103,6 +103,6 @@ describe('Multiple choice, end to end', () => {
     })
     expect(screen.getByText('Prompt from 2 answers')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Regenerate' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: /Recent/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Recent (1)' })).toBeInTheDocument()
   })
 })

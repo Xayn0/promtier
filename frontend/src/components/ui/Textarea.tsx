@@ -21,7 +21,7 @@ export default function Textarea({ label, hint, error, className = '', ...props 
         aria-describedby={hint || error ? hintId : undefined}
         aria-invalid={error ? true : undefined}
         className={`min-h-40 w-full resize-y rounded-md border bg-surface-sunken px-3 py-3 text-base text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none sm:text-[15px] ${
-          error ? 'border-danger' : 'border-line-strong'
+          error ? 'border-danger' : 'border-line-input'
         } ${className}`}
         {...props}
       />

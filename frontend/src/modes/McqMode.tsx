@@ -1,4 +1,4 @@
-import type { GenerateRequest } from '../types.ts'
+import { GOAL_MAX, type GenerateRequest } from '../types.ts'
 import { MCQ_GOAL_DRAFT_KEY, useDraft } from '../hooks/useDraft.ts'
 import { useInterview } from '../hooks/useInterview.ts'
 import { isSubmitShortcut } from '../lib/keyboard.ts'
@@ -7,6 +7,7 @@ import ShortcutHint from '../components/ShortcutHint.tsx'
 import Button from '../components/ui/Button.tsx'
 import Card from '../components/ui/Card.tsx'
 import Input from '../components/ui/Input.tsx'
+import TextButton from '../components/ui/TextButton.tsx'
 
 interface McqModeProps {
   // App's submit handler; resolves to true once the prompt is on screen.
@@ -15,8 +16,6 @@ interface McqModeProps {
   // Starting goal from the example card; otherwise the saved draft.
   initialText?: string
 }
-
-const GOAL_MAX = 500
 
 // Multiple choice: a goal, then an interview where the AI picks each next question (the state
 // machine is hooks/useInterview.ts), then the prompt. This file only lays the steps out.
@@ -70,14 +69,9 @@ export default function McqMode({ onSubmit, error, initialText = '' }: McqModePr
           <span className="text-fg-subtle">Goal: </span>
           <span className="text-fg">{goal}</span>
         </p>
-        <button
-          type="button"
-          onClick={interview.editGoal}
-          disabled={busy}
-          className="-my-2 min-h-control shrink-0 rounded-sm px-3 text-sm text-fg-muted hover:bg-surface-raised hover:text-fg disabled:opacity-50"
-        >
+        <TextButton onClick={interview.editGoal} disabled={busy} className="-my-2">
           Change goal
-        </button>
+        </TextButton>
       </div>
 
       <InterviewPanel interview={interview} error={error} restartLabel="New goal" onRestart={interview.editGoal} />

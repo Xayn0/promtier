@@ -11,7 +11,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-header">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
-        <a href="/" className="flex shrink-0 items-center gap-2.5">
+        <a href="/" className="flex min-h-control shrink-0 items-center gap-2.5 rounded-sm">
           <span
             aria-hidden="true"
             className="flex size-7 items-center justify-center rounded-sm bg-accent font-serif text-base font-bold text-on-accent"
@@ -29,7 +29,7 @@ export default function Header() {
             <a
               key={link.href}
               href={link.href}
-              className="rounded-sm px-2 py-2 text-[13px] whitespace-nowrap text-fg-muted hover:text-fg sm:px-3 sm:text-sm"
+              className="flex min-h-control items-center rounded-sm px-2 text-[13px] whitespace-nowrap text-fg-muted hover:text-fg sm:px-3 sm:text-sm"
             >
               {link.label}
             </a>

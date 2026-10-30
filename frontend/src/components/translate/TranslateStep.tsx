@@ -1,9 +1,11 @@
 import type { KeyboardEvent } from 'react'
+import { TEXT_MAX } from '../../types.ts'
 import { ENGLISH, type LanguageOption } from '../../content/languages.ts'
 import type { useNativeFlow, NativeStep } from '../../hooks/useNativeFlow.ts'
 import { isSubmitShortcut } from '../../lib/keyboard.ts'
 import ShortcutHint from '../ShortcutHint.tsx'
 import Button from '../ui/Button.tsx'
+import Skeleton from '../ui/Skeleton.tsx'
 import Textarea from '../ui/Textarea.tsx'
 
 type AvailableLanguage = Extract<LanguageOption, { available: true }>
@@ -24,8 +26,6 @@ interface TranslateStepProps {
   error?: string | null // an error from the confirm step (shown on the English box)
   loading?: boolean
 }
-
-const MAX_LENGTH = 4000
 
 // The shared translate step: write in your language → "Translate to English" → check and edit
 // the English → confirm. The state machine is hooks/useNativeFlow.ts; "Your language" and Hybrid
@@ -81,7 +81,7 @@ export default function TranslateStep({
             lang={language.code}
             dir={language.dir}
             spellCheck
-            maxLength={MAX_LENGTH}
+            maxLength={TEXT_MAX}
             rows={7}
             placeholder={language.placeholder}
             error={flow.state.error}
@@ -89,7 +89,7 @@ export default function TranslateStep({
           />
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-fg-subtle" aria-live="polite">
-              {original.length} / {MAX_LENGTH} characters
+              {original.length} / {TEXT_MAX} characters
             </span>
             <div className="flex w-full items-center gap-3 sm:w-auto">
               <ShortcutHint />
@@ -103,6 +103,13 @@ export default function TranslateStep({
               </Button>
             </div>
           </div>
+          {/* Loading state: where the English version is about to appear. */}
+          {step === 'translating' && (
+            <div className="flex flex-col gap-2" aria-hidden="true">
+              <Skeleton className="w-5/12" />
+              <Skeleton className="h-24 rounded-md" />
+            </div>
+          )}
         </form>
       ) : (
         <form
@@ -120,7 +127,7 @@ export default function TranslateStep({
             lang={ENGLISH.lang}
             dir={ENGLISH.dir}
             spellCheck
-            maxLength={MAX_LENGTH}
+            maxLength={TEXT_MAX}
             rows={7}
             error={error}
             hint={reviewHint}

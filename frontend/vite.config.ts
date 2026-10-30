@@ -16,5 +16,11 @@ export default defineConfig({
     // jsdom is a fake browser (document, window, history) that runs inside Node.
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Only the unit tests in src/; the Playwright browser tests in e2e/ run separately (npm run e2e).
+    include: ['src/**/*.test.{ts,tsx}'],
+    // The whole-app tests (axe, end-to-end flows) render everything; give them room on slow machines.
+    testTimeout: 20_000,
+    // Tests normally get empty CSS. The contrast test reads index.css's colour tokens, so it's let through.
+    css: { include: [/index\.css/] },
   },
 })

@@ -1,6 +1,7 @@
 import { useReducer } from 'react'
 import type { Language } from '../types.ts'
-import { ApiError, translate } from '../api/client.ts'
+import { translate } from '../api/client.ts'
+import { describeError } from '../content/errors.ts'
 
 // "Your language" is a multi-step UI: write in German, translate, check the English, generate.
 // Instead of several booleans (isTranslating, hasTranslation, isGenerating...) that could
@@ -81,7 +82,8 @@ export function useNativeFlow(
       const res = await translate({ text: text.trim(), language })
       dispatch({ type: 'translated', english: res.english })
     } catch (e) {
-      const message = e instanceof ApiError ? e.message : 'Translation failed.'
+      const { title, message: detail } = describeError(e)
+      const message = `${title}. ${detail}`
       dispatch({ type: 'translateFailed', error: message })
       onTranslateError(message)
     }

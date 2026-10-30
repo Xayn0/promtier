@@ -7,3 +7,9 @@ import type { KeyboardEvent } from 'react'
 export function isSubmitShortcut(e: KeyboardEvent): boolean {
   return e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing
 }
+
+// "Ctrl" on Windows/Linux, "⌘" on Mac, for keyboard-shortcut hints.
+export function modKeyLabel(): string {
+  const platform = typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent
+  return /Mac|iPhone|iPad/i.test(platform) ? '⌘' : 'Ctrl'
+}

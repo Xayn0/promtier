@@ -11,6 +11,10 @@ export type Language = 'de'
 // The plan's cap on answered questions in one chain.
 export const MAX_HISTORY = 25
 
+// Length limits, the same as Text4000 and Text500 in api/schemas.py.
+export const TEXT_MAX = 4000
+export const GOAL_MAX = 500
+
 export interface Option {
   id: string
   label: string

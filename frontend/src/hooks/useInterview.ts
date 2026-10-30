@@ -8,7 +8,8 @@ import type {
   QAItem,
   Question,
 } from '../types.ts'
-import { ApiError, nextQuestion } from '../api/client.ts'
+import { nextQuestion } from '../api/client.ts'
+import { describeError } from '../content/errors.ts'
 import { cleanAnswer, sameAnswer } from '../components/interview/answers.ts'
 
 // The plan's Phase 5: the adaptive interview. The AI picks every next question from the answers
@@ -193,8 +194,8 @@ export function useInterview(config: InterviewConfig, onGenerate: (request: Gene
       .then((response) => dispatch({ type: 'received', requestId, response }))
       .catch((e: unknown) => {
         if (controller.signal.aborted) return
-        const message = e instanceof ApiError ? e.message : 'Could not load the next question.'
-        dispatch({ type: 'failed', requestId, error: message })
+        const { title, message } = describeError(e)
+        dispatch({ type: 'failed', requestId, error: `${title}. ${message}` })
       })
     return () => controller.abort()
     // config, goal and history are fixed for a given requestId, so they don't need to re-run this.

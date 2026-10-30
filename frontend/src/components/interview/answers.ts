@@ -38,9 +38,8 @@ export function sameAnswer(a: Answer, b: Answer): boolean {
 
 // A short, readable version for the answered trail: "Email", "Tests, Comments", "Skipped".
 export function summarizeAnswer(question: Question, answer: Answer): string {
-  const labels = new Map(question.options.map((o) => [o.id, o.label]))
-  const yesNo: Record<string, string> = { yes: 'Yes', no: 'No' }
-  const parts = answer.optionIds.map((id) => labels.get(id) ?? yesNo[id] ?? id)
+  const labels = new Map(optionsOf(question).map((o) => [o.id, o.label]))
+  const parts = answer.optionIds.map((id) => labels.get(id) ?? id)
   if (answer.otherText?.trim()) parts.push(answer.otherText.trim())
   if (answer.text?.trim()) parts.push(answer.text.trim())
   return parts.join(', ') || 'Skipped'

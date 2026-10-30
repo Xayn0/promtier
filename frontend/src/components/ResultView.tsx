@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { countWords } from '../lib/text.ts'
+import { HOW_IT_WORKS_STEPS } from '../content/howItWorks.ts'
+import type { DescribedError } from '../content/errors.ts'
 import { useToast } from './toast/useToast.ts'
 import Button from './ui/Button.tsx'
 import Skeleton from './ui/Skeleton.tsx'
@@ -15,6 +17,10 @@ interface ResultViewProps {
   // Re-runs the last request. Left out when there's nothing to re-run (e.g. a prompt opened
   // from the Recent list), which hides the button.
   onRegenerate?: () => void
+  // The last generate failure, shown in the panel instead of the empty state, with Try again
+  // when it can help (onRetry is left out when it can't, e.g. no AI key on the server).
+  failure?: DescribedError | null
+  onRetry?: () => void
 }
 
 // Fade masks for the scroll body: only on the edge(s) that have more text beyond them.
@@ -28,7 +34,7 @@ function fadeMask(above: boolean, below: boolean): string | undefined {
 
 // The paper panel: a fixed header, a body that scrolls on its own when the prompt is long,
 // and a fixed footer so Copy is always in reach.
-export default function ResultView({ prompt, loading, onStartOver, onRegenerate }: ResultViewProps) {
+export default function ResultView({ prompt, loading, onStartOver, onRegenerate, failure, onRetry }: ResultViewProps) {
   const toast = useToast()
   const bodyRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ above: false, below: false })
@@ -100,16 +106,38 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate 
           role="region"
           aria-label="Generated prompt"
           style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-          className="scroll-paper mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-sm pe-2 ps-3 select-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:mx-3"
+          className="scroll-paper mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-sm pe-2 ps-3 select-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink sm:mx-3"
         >
           <pre className="py-1 font-mono text-[13px] leading-[1.7] break-words whitespace-pre-wrap selection:bg-paper-line-strong/60 selection:text-ink">
             {prompt}
           </pre>
         </div>
+      ) : failure ? (
+        // The error state: what went wrong in plain words (content/errors.ts), and Try again.
+        <div role="alert" className="flex flex-1 flex-col items-start gap-3 px-4 pb-6 sm:px-6">
+          <p className="font-medium text-ink">{failure.title}</p>
+          <p className="text-sm text-ink-muted">{failure.message}</p>
+          {onRetry && (
+            <Button variant="ink" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </div>
       ) : (
-        <p className="flex flex-1 items-center justify-center px-4 py-10 text-center text-sm text-ink-muted">
-          Your prompt will appear here.
-        </p>
+        // The empty state: what to do to get a prompt here (the How it works step titles).
+        <div className="flex flex-1 flex-col justify-center gap-3 px-4 pb-6 sm:px-6">
+          <p className="text-sm text-ink-muted">Your prompt will appear here, ready to copy into any AI.</p>
+          <ol className="flex flex-col gap-1.5 text-sm text-ink">
+            {HOW_IT_WORKS_STEPS.slice(0, 3).map((step, i) => (
+              <li key={step.title} className="flex gap-2">
+                <span aria-hidden="true" className="text-ink-muted">
+                  {i + 1}.
+                </span>
+                {step.title}
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
 
       {showPrompt && (

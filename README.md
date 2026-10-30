@@ -2,7 +2,7 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** Phase 6 (Hybrid). All four modes work: Free text; Multiple choice (the AI picks each next question from your answers, as many as it needs); Your language (write in German, check the English); and Hybrid (describe it in English or German, and the AI asks only about what's missing). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Arabic is listed as coming soon. Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** Phase 7 (quality pass: accessibility, responsive layout, empty/loading/error states). All four modes work: Free text; Multiple choice (the AI picks each next question from your answers, as many as it needs); Your language (write in German, check the English); and Hybrid (describe it in English or German, and the AI asks only about what's missing). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Arabic is listed as coming soon. Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
@@ -22,6 +22,7 @@ frontend/             React + Vite + TypeScript + Tailwind v4
   src/modes/          one component per input mode
   src/test/setup.ts   test setup; tests sit next to their code as *.test.ts(x)
   public/             static files served as-is (favicon.svg)
+  e2e/                Playwright responsive check (npm run e2e); playwright.config.ts
   eslint.config.js    lint rules; .prettierrc is the formatting style
 api/                  FastAPI (Python), in Vercel's Python layout
   index.py            the app: routers under /api, error handlers, CORS, /api/health
@@ -82,6 +83,15 @@ npm run format:check
 npm run build
 ```
 Frontend tests run in jsdom (a fake browser inside Node) with Testing Library and a mocked `fetch`, so the backend doesn't need to be running.
+
+The frontend tests also include an accessibility scan of every mode with axe (`src/test/a11y.test.tsx`) and a colour-contrast check of the design tokens against WCAG AA (`src/test/contrast.test.ts`).
+
+Responsive check, from `frontend/` (a real Chromium browser via Playwright; the API is faked, so only the dev server is needed and Playwright starts it itself on port 4173):
+```
+npx playwright install chromium   # once, downloads the browser
+npm run e2e
+```
+It opens every mode plus the result state at 360, 390, 768, 1024 and 1280px, fails on sideways scrolling or on tap targets under 44px at phone widths, and saves screenshots to `frontend/e2e/screenshots/` (gitignored). CI runs it too and keeps the screenshots as a download on the run's page.
 
 ## Design
 Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI, JetBrains Mono for prompts. The tokens are a Tailwind v4 `@theme` in `frontend/src/index.css` (class names match token names, e.g. `bg-surface`, `text-fg-muted`, `bg-paper text-ink`). Shared controls are in `frontend/src/components/ui/`.

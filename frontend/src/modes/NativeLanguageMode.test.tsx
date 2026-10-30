@@ -75,7 +75,8 @@ describe('NativeLanguageMode (Your language)', () => {
 
     await writeAndTranslate('Hallo')
 
-    expect(screen.getAllByText('The AI is not answering')).toHaveLength(2) // inline + toast
+    // The friendly copy for 'upstream' from content/errors.ts, inline + in the toast.
+    expect(screen.getAllByText(/The AI didn't answer properly/)).toHaveLength(2)
     expect(screen.getByLabelText(GERMAN_LABEL)).toHaveValue('Hallo')
   })
 

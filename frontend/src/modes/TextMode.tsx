@@ -1,11 +1,12 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react'
-import type { GenerateRequest } from '../types.ts'
+import { TEXT_MAX, type GenerateRequest } from '../types.ts'
 import { TEXT_CHIPS } from '../content/examples.ts'
 import { TEXT_DRAFT_KEY, useDraft } from '../hooks/useDraft.ts'
 import { isSubmitShortcut } from '../lib/keyboard.ts'
 import ShortcutHint from '../components/ShortcutHint.tsx'
 import Button from '../components/ui/Button.tsx'
 import Card from '../components/ui/Card.tsx'
+import TextButton from '../components/ui/TextButton.tsx'
 import Textarea from '../components/ui/Textarea.tsx'
 
 interface TextModeProps {
@@ -16,8 +17,6 @@ interface TextModeProps {
   // Without it, the saved draft is restored (see hooks/useDraft.ts).
   initialText?: string
 }
-
-const MAX_LENGTH = 4000
 
 export default function TextMode({ onSubmit, loading, error, initialText = '' }: TextModeProps) {
   const [text, setText] = useDraft(TEXT_DRAFT_KEY, initialText)
@@ -71,7 +70,7 @@ export default function TextMode({ onSubmit, loading, error, initialText = '' }:
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          maxLength={MAX_LENGTH}
+          maxLength={TEXT_MAX}
           rows={8}
           placeholder="e.g. Write a friendly email to my landlord asking to fix the heating before winter."
           error={error}
@@ -99,17 +98,12 @@ export default function TextMode({ onSubmit, loading, error, initialText = '' }:
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1">
             <span className="text-xs text-fg-subtle" aria-live="polite">
-              {text.length} / {MAX_LENGTH} characters
+              {text.length} / {TEXT_MAX} characters
             </span>
             {!empty && (
-              <button
-                type="button"
-                onClick={clear}
-                disabled={loading}
-                className="min-h-control rounded-sm px-3 text-xs text-fg-muted hover:bg-surface-raised hover:text-fg disabled:opacity-50"
-              >
+              <TextButton size="xs" onClick={clear} disabled={loading}>
                 Clear
-              </button>
+              </TextButton>
             )}
           </div>
           <div className="flex w-full items-center gap-3 sm:w-auto">

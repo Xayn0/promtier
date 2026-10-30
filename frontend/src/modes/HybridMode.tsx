@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
-import type { GenerateRequest, Language } from '../types.ts'
+import { TEXT_MAX, type GenerateRequest, type Language } from '../types.ts'
 import { DEFAULT_LANGUAGE, ENGLISH_OPTION, LANGUAGES, languageByCode } from '../content/languages.ts'
 import { hybridDraftKey, useDraft } from '../hooks/useDraft.ts'
 import { useInterview } from '../hooks/useInterview.ts'
@@ -12,6 +12,7 @@ import TranslateStep from '../components/translate/TranslateStep.tsx'
 import ShortcutHint from '../components/ShortcutHint.tsx'
 import Button from '../components/ui/Button.tsx'
 import Card from '../components/ui/Card.tsx'
+import TextButton from '../components/ui/TextButton.tsx'
 import Textarea from '../components/ui/Textarea.tsx'
 
 interface HybridModeProps {
@@ -23,7 +24,6 @@ interface HybridModeProps {
 }
 
 type WrittenIn = 'en' | Language
-const MAX_LENGTH = 4000
 const LABEL = "Describe what you need; we'll ask about anything missing"
 
 // The plan's Phase 6: one text box, then only the follow-up questions it needs. The user's
@@ -89,14 +89,9 @@ export default function HybridMode({ onSubmit, error, initialText = '' }: Hybrid
             </summary>
             <p className="pb-3 text-sm whitespace-pre-wrap text-fg-muted">{context.text}</p>
           </details>
-          <button
-            type="button"
-            onClick={edit}
-            disabled={busy}
-            className="min-h-control shrink-0 rounded-sm px-3 text-sm text-fg-muted hover:bg-surface-raised hover:text-fg disabled:opacity-50"
-          >
+          <TextButton onClick={edit} disabled={busy}>
             Edit
-          </button>
+          </TextButton>
         </div>
 
         <InterviewPanel
@@ -135,14 +130,14 @@ export default function HybridMode({ onSubmit, error, initialText = '' }: Hybrid
             onKeyDown={onKeyDown}
             lang="en"
             dir="ltr"
-            maxLength={MAX_LENGTH}
+            maxLength={TEXT_MAX}
             rows={7}
             placeholder="e.g. A short talk for my team about our new project. I have rough notes."
             hint="Write as much or as little as you like. The more you say, the fewer questions."
           />
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             <span className="text-xs text-fg-subtle" aria-live="polite">
-              {text.length} / {MAX_LENGTH} characters
+              {text.length} / {TEXT_MAX} characters
             </span>
             <div className="flex w-full items-center gap-3 sm:w-auto">
               <ShortcutHint />
