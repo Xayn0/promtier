@@ -1,6 +1,5 @@
 // The example cards, kept as data like howItWorks.ts. Clicking a card switches to its mode;
-// `prefill` is the text it puts in the input (the goal, for Multiple choice). Hybrid can read
-// it once it's built.
+// `prefill` is the text it puts in the input (the goal, for Multiple choice).
 // An example with a `chip` label also appears as a quick-fill chip under the Free text box.
 
 import type { Mode } from '../types.ts'
@@ -65,6 +64,8 @@ export const EXAMPLES: Example[] = [
     mode: 'hybrid',
     title: 'Talk outline',
     description: 'Mix quick answers with your own notes for a 10-minute talk.',
+    prefill:
+      'A 10-minute talk for my team about our new project. I have rough notes: the goal, the timeline and what we need from them.',
   },
 ]
 

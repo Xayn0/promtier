@@ -46,6 +46,15 @@ export const DEFAULT_LANGUAGE = 'de' satisfies Language
 // The English preview is always left-to-right English.
 export const ENGLISH = { lang: 'en', dir: 'ltr' } as const
 
+// English as a choice in Hybrid's language switch (English needs no translation).
+export const ENGLISH_OPTION = {
+  code: 'en',
+  name: 'English',
+  nativeName: 'English',
+  dir: 'ltr',
+  available: true,
+} as const
+
 export function languageByCode(code: Language) {
   return LANGUAGES.find((l): l is Extract<LanguageOption, { available: true }> => l.available && l.code === code)!
 }

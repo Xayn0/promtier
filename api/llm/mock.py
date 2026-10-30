@@ -89,18 +89,54 @@ def _next_question(brief: str) -> str:
     """Return the next question as a JSON *string*, the way a real model would reply, so the
     engine's JSON parsing and validation get exercised."""
     asked = re.findall(r"\[id: ([\w-]+)\]", brief)
-    if not asked:
-        return json.dumps({"done": False, "question": FIRST_QUESTION})
-
-    # The answer line under Q1 holds the option labels, e.g. "   Answer: Email".
-    first = re.search(r"\[id: output\]\n\s*Answer: (.*)", brief)
-    answer = first.group(1).lower() if first else ""
-    branch = "email" if answer.startswith("email") else "code" if answer.startswith("code") else "default"
-
-    remaining = [q for q in FOLLOW_UPS[branch] if q["id"] not in asked]
+    context = _section(brief, "Text") if re.search(r"^Mode: hybrid", brief, re.M) else None
+    remaining = [q for q in _planned_questions(brief, context) if q["id"] not in asked]
     if not remaining:
         return json.dumps({"done": True})
     return json.dumps({"done": False, "question": remaining[0]})
+
+
+# Hybrid mode's gap rules. A real model reads the user's description and only asks about what's
+# missing; the mock fakes that with simple, predictable checks so the behaviour is visible:
+# - a description of DETAILED_WORDS words or more counts as complete: no questions at all;
+# - if it names the kind of thing (an email, code...), the "What should the AI produce?"
+#   question is skipped and that branch's follow-ups are used;
+# - if it says who it's for ("for my team", "to the landlord"), the audience question is skipped;
+# - the catch-all "Describe what you want" question is never asked, since the text already does.
+DETAILED_WORDS = 40
+OUTPUT_KEYWORDS = {
+    "email": r"\b(e-?mails?|mails?|letters?)\b",
+    "code": r"\b(code|script|function|program|python|typescript|javascript|java|sql|bug)\b",
+}
+AUDIENCE = r"\b(for|to) (my|the|our|a|an)\b"
+
+
+def _branch_from_answer(brief: str) -> str | None:
+    # The answer line under Q1 holds the option labels, e.g. "   Answer: Email".
+    first = re.search(r"\[id: output\]\n\s*Answer: (.*)", brief)
+    if not first:
+        return None
+    answer = first.group(1).lower()
+    return "email" if answer.startswith("email") else "code" if answer.startswith("code") else "default"
+
+
+def _planned_questions(brief: str, context: str | None) -> list[dict]:
+    """Every question the mock would ask, in order, given what it knows so far."""
+    if context is None:  # MCQ: always Q1, then the chain its answer picks.
+        branch = _branch_from_answer(brief)
+        return [FIRST_QUESTION, *(FOLLOW_UPS[branch] if branch else [])]
+
+    if len(context.split()) >= DETAILED_WORDS:
+        return []
+    lowered = context.lower()
+    inferred = next((name for name, pattern in OUTPUT_KEYWORDS.items() if re.search(pattern, lowered)), None)
+    branch = inferred or _branch_from_answer(brief)
+    questions = [] if inferred else [FIRST_QUESTION]
+    for q in FOLLOW_UPS[branch] if branch else []:
+        if q["id"] == "details" or (q["id"] == "recipient" and re.search(AUDIENCE, lowered)):
+            continue
+        questions.append(q)
+    return questions
 
 
 def _section(brief: str, name: str) -> str | None:

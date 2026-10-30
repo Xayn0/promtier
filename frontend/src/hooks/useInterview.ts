@@ -1,5 +1,13 @@
 import { useEffect, useReducer } from 'react'
-import type { Answer, GenerateRequest, NextQuestionResponse, QAItem, Question } from '../types.ts'
+import type {
+  Answer,
+  GenerateRequest,
+  Language,
+  NextQuestionRequest,
+  NextQuestionResponse,
+  QAItem,
+  Question,
+} from '../types.ts'
 import { ApiError, nextQuestion } from '../api/client.ts'
 import { cleanAnswer, sameAnswer } from '../components/interview/answers.ts'
 
@@ -149,9 +157,28 @@ export function interviewReducer(state: InterviewState, action: InterviewAction)
   }
 }
 
+// Which mode runs the interview. The question loop is the same; only the starting point differs:
+// - mcq:    the user's one-line goal (passed to start());
+// - hybrid: the user's own description (Phase 6), sent as context so the AI only asks about
+//           what it leaves out. `language` is set when it was written in German and translated.
+export type InterviewConfig = { mode: 'mcq' } | { mode: 'hybrid'; contextText: string; language?: Language }
+
+function nextQuestionRequest(config: InterviewConfig, goal: string, history: QAItem[]): NextQuestionRequest {
+  return config.mode === 'mcq'
+    ? { mode: 'mcq', goal, history }
+    : { mode: 'hybrid', contextText: config.contextText, history }
+}
+
+function generateRequest(config: InterviewConfig, goal: string, history: QAItem[]): GenerateRequest {
+  if (config.mode === 'mcq') return { mode: 'mcq', goal, history }
+  const request: GenerateRequest = { mode: 'hybrid', text: config.contextText, history }
+  if (config.language) request.language = config.language
+  return request
+}
+
 // The reducer plus the side effects: fetching questions and generating at the end.
 // `onGenerate` is App's submit handler; it resolves to whether the prompt is on screen.
-export function useInterview(onGenerate: (request: GenerateRequest) => Promise<boolean>) {
+export function useInterview(config: InterviewConfig, onGenerate: (request: GenerateRequest) => Promise<boolean>) {
   const [state, dispatch] = useReducer(interviewReducer, initialInterview)
   const { status, requestId, goal, history } = state
 
@@ -162,7 +189,7 @@ export function useInterview(onGenerate: (request: GenerateRequest) => Promise<b
   useEffect(() => {
     if (status !== 'loading') return
     const controller = new AbortController()
-    nextQuestion({ mode: 'mcq', goal, history }, { signal: controller.signal })
+    nextQuestion(nextQuestionRequest(config, goal, history), { signal: controller.signal })
       .then((response) => dispatch({ type: 'received', requestId, response }))
       .catch((e: unknown) => {
         if (controller.signal.aborted) return
@@ -170,14 +197,14 @@ export function useInterview(onGenerate: (request: GenerateRequest) => Promise<b
         dispatch({ type: 'failed', requestId, error: message })
       })
     return () => controller.abort()
-    // goal and history are fixed for a given requestId, so they don't need to re-run this.
+    // config, goal and history are fixed for a given requestId, so they don't need to re-run this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, requestId])
 
   async function generate() {
     if (status === 'goal' || status === 'generating') return
     dispatch({ type: 'generate' })
-    const ok = await onGenerate({ mode: 'mcq', goal, history })
+    const ok = await onGenerate(generateRequest(config, goal, history))
     dispatch(ok ? { type: 'generated' } : { type: 'generateFailed', error: "Couldn't write the prompt." })
   }
 
@@ -191,12 +218,14 @@ export function useInterview(onGenerate: (request: GenerateRequest) => Promise<b
     state,
     question: currentQuestion(state),
     savedAnswer: savedAnswer(state),
-    start: (text: string) => dispatch({ type: 'start', goal: text }),
+    // MCQ passes its goal; Hybrid has none (its description is in the config).
+    start: (text = '') => dispatch({ type: 'start', goal: text }),
     answer: (answer: Answer) => dispatch({ type: 'answer', answer }),
     back: () => dispatch({ type: 'back' }),
     jump: (index: number) => dispatch({ type: 'jump', index }),
     retry: () => dispatch({ type: 'retry' }),
     generateNow: generate,
+    // Back to the start, clearing the answers (MCQ: "Change goal"; Hybrid: editing the text).
     editGoal: () => dispatch({ type: 'editGoal' }),
   }
 }

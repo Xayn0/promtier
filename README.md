@@ -2,13 +2,13 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** Phase 5 (adaptive multiple choice). Give a goal and answer the questions the AI picks one by one (as many as it needs), or write in German, check the English, then generate. The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). **Free text**, **Multiple choice** and **Your language** (German; Arabic is listed as coming soon) work in the UI; Hybrid shows "Coming soon". Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** Phase 6 (Hybrid). All four modes work: Free text; Multiple choice (the AI picks each next question from your answers, as many as it needs); Your language (write in German, check the English); and Hybrid (describe it in English or German, and the AI asks only about what's missing). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Arabic is listed as coming soon. Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
 2. **Text**: describe what you want in English.
 3. **Your language** (mode id `native`): write in your own language (German first, Arabic later); it's translated to English, you check the English, then the prompt is written from it.
-4. **Hybrid**: any mix of the above.
+4. **Hybrid**: describe it in your own words (English or German), then answer follow-up questions about only what's missing.
 
 ## Folder layout
 ```

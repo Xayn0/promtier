@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import type { GenerateRequest, Language } from '../types.ts'
+import type { Language } from '../types.ts'
 import { ApiError, translate } from '../api/client.ts'
 
 // "Your language" is a multi-step UI: write in German, translate, check the English, generate.
@@ -62,12 +62,14 @@ export function nativeFlowReducer(state: NativeFlowState, action: NativeFlowActi
   }
 }
 
-// The reducer plus the two async steps that call the API. `onGenerate` is App's submit handler:
-// it shows the prompt (or the error) and resolves to whether it worked. `onTranslateError` lets
-// the component show a toast as well as the inline error.
+// The reducer plus the two async steps. This is the shared translate step: "Your language"
+// (Phase 4) and Hybrid in German (Phase 6) both use it. `onConfirm` is what happens with the
+// checked English, and resolves to whether it worked: "Your language" generates the prompt from
+// it; Hybrid starts its interview with it. `onTranslateError` lets the component show a toast as
+// well as the inline error.
 export function useNativeFlow(
   language: Language,
-  onGenerate: (request: GenerateRequest) => Promise<boolean>,
+  onConfirm: (english: string) => Promise<boolean>,
   onTranslateError: (message: string) => void = () => {},
 ) {
   const [state, dispatch] = useReducer(nativeFlowReducer, initialNativeFlow)
@@ -85,18 +87,20 @@ export function useNativeFlow(
     }
   }
 
-  async function runGenerate() {
+  // The reducer's "generate" steps mean "use the English": generating, or starting Hybrid's
+  // interview. The names stay from Phase 4, where generating was the only use.
+  async function runConfirm() {
     const english = state.english.trim()
     if ((state.step !== 'review' && state.step !== 'done') || !english) return
     dispatch({ type: 'generate' })
-    const ok = await onGenerate({ mode: 'native', text: english, language })
+    const ok = await onConfirm(english)
     dispatch({ type: ok ? 'generated' : 'generateFailed' })
   }
 
   return {
     state,
     translate: runTranslate,
-    generate: runGenerate,
+    confirm: runConfirm,
     editEnglish: (english: string) => dispatch({ type: 'editEnglish', english }),
     back: () => dispatch({ type: 'back' }),
   }

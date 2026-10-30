@@ -52,7 +52,8 @@ export interface GenerateResponse {
   prompt: string
 }
 
-// POST /api/next-question
+// POST /api/next-question. Per mode: mcq needs goal; hybrid needs contextText (the user's own
+// description, in English), and the AI only asks about what it leaves out.
 export interface NextQuestionRequest {
   mode: 'mcq' | 'hybrid'
   goal?: string

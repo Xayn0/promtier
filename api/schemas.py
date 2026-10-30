@@ -112,8 +112,19 @@ class GenerateResponse(CamelModel):
 class NextQuestionRequest(CamelModel):
     mode: Literal["mcq", "hybrid"]
     goal: Text500 | None = None
+    # Hybrid mode: the user's own description (in English, translated first if needed). The AI
+    # only asks about what it leaves out, so it may ask nothing at all.
     context_text: Text4000 | None = None
     history: list[QAItem] = Field(default_factory=list, max_length=MAX_HISTORY)
+
+    # Each mode needs its starting point: MCQ a goal, Hybrid the description.
+    @model_validator(mode="after")
+    def _check_mode_needs(self) -> "NextQuestionRequest":
+        if self.mode == "mcq" and not self.goal:
+            raise ValueError("mcq mode needs `goal`")
+        if self.mode == "hybrid" and not self.context_text:
+            raise ValueError("hybrid mode needs `contextText`")
+        return self
 
 
 class MoreQuestions(CamelModel):

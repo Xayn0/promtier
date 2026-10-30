@@ -4,7 +4,7 @@ import type { Example } from './content/examples.ts'
 import { ApiError, generatePrompt } from './api/client.ts'
 import { useModeParam } from './hooks/useModeParam.ts'
 import { DEFAULT_LANGUAGE } from './content/languages.ts'
-import { clearDraft, MCQ_GOAL_DRAFT_KEY, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
+import { clearDraft, hybridDraftKey, MCQ_GOAL_DRAFT_KEY, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
 import { useRecentPrompts, type RecentPrompt } from './hooks/useRecentPrompts.ts'
 import { useToast } from './components/toast/useToast.ts'
 import Header from './components/Header.tsx'
@@ -28,10 +28,11 @@ function scrollToId(id: string) {
 }
 
 // The saved-draft key of each mode that has one ("Start over" clears it).
-const DRAFT_KEYS: Partial<Record<Mode, string>> = {
-  text: TEXT_DRAFT_KEY,
-  mcq: MCQ_GOAL_DRAFT_KEY,
-  native: nativeDraftKey(DEFAULT_LANGUAGE),
+const DRAFT_KEYS: Partial<Record<Mode, string[]>> = {
+  text: [TEXT_DRAFT_KEY],
+  mcq: [MCQ_GOAL_DRAFT_KEY],
+  native: [nativeDraftKey(DEFAULT_LANGUAGE)],
+  hybrid: [hybridDraftKey('en'), hybridDraftKey(DEFAULT_LANGUAGE)],
 }
 
 // What the user typed, for the Recent list: the text (English, in native mode), or the MCQ goal.
@@ -95,8 +96,7 @@ export default function App() {
     setError(null)
     setLastRequest(null)
     setPrefill(null)
-    const draftKey = DRAFT_KEYS[mode]
-    if (draftKey) clearDraft(draftKey)
+    DRAFT_KEYS[mode]?.forEach(clearDraft)
     setFormKey((k) => k + 1)
     window.scrollTo({ top: 0 })
   }
@@ -158,7 +158,9 @@ export default function App() {
                     error={error}
                   />
                 )}
-                {mode === 'hybrid' && <HybridMode />}
+                {mode === 'hybrid' && (
+                  <HybridMode key={formKey} initialText={initialText} onSubmit={handleSubmit} error={error} />
+                )}
               </div>
             </div>
 
