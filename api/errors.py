@@ -43,13 +43,18 @@ async def _app_error(_: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(error_body(exc.code, exc.message), status_code=exc.status)
 
 
+def _field(err: dict) -> str:
+    # For a body that isn't valid JSON at all, the loc is ("body", <character position>), which
+    # would read as "body.1". There's no field to point at, so just say "body".
+    if err["type"] == "json_invalid":
+        return "body"
+    return ".".join(str(part) for part in err["loc"])
+
+
 async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     # Pydantic's own errors are long (input values, URLs to docs). Keep just where and what,
     # e.g. {"field": "body.text", "message": "String should have at most 4000 characters"}.
-    details = [
-        {"field": ".".join(str(part) for part in err["loc"]), "message": err["msg"].removeprefix("Value error, ")}
-        for err in exc.errors()
-    ]
+    details = [{"field": _field(err), "message": err["msg"].removeprefix("Value error, ")} for err in exc.errors()]
     message = details[0]["message"] if len(details) == 1 else "Some fields are invalid."
     return JSONResponse(error_body("validation", message, details=details), status_code=422)
 

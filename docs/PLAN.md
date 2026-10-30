@@ -9,8 +9,8 @@ on every push and pull request to `main`.
 | Phase | What | Status |
 | --- | --- | --- |
 | 1 | **API layer and mock LLM:** `/generate`, `/next-question`, `/translate` with Pydantic schemas, one error shape, the `LLMProvider` interface + `MockProvider`, mirrored TS types and `client.ts`. | Done |
-| 2 | **App shell:** nav anchors, How it works and Examples sections from content data, footer, toasts, skeletons, `?mode=` in the URL, meta tags and favicon. Plus the test and CI tooling pulled forward from Phase 7. | In progress |
-| 3 | **Free text complete:** example chips, Ctrl/Cmd+Enter, the draft kept in localStorage, Regenerate, a word count, and the last 10 prompts kept in the browser only. | |
+| 2 | **App shell:** nav anchors, How it works and Examples sections from content data, footer, toasts, skeletons, `?mode=` in the URL, meta tags and favicon. Plus the test and CI tooling pulled forward from Phase 7. | Done |
+| 3 | **Free text complete:** example chips, Ctrl/Cmd+Enter, the draft kept in localStorage, Regenerate, a word count, and the last 10 prompts kept in the browser only. | Done: chips, shortcut + hint, debounced draft with Clear, Regenerate, word/character counts, a Recent list in localStorage (`lib/storage.ts`, `hooks/useRecentPrompts.ts`). |
 | 4 | **Your language:** `/translate` fills an editable English preview, then `/generate` runs on it. German now; RTL-ready layout (CSS logical properties, `dir`) for Arabic later. | |
 | 5 | **Adaptive interview (MCQ):** the client keeps the goal + Q/A history and calls `/next-question` each turn; typed questions (single/multi/text/yesno) or done. `useInterview` reducer + `QuestionCard`. Editing an answer drops the later ones; Stop button; 25-question cap on the server. | |
 | 6 | **Hybrid:** free text (translated if needed) becomes context for the same interview loop; the LLM asks only about gaps, then `/generate` runs on text + answers. | |

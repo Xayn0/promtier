@@ -2,7 +2,7 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** Phase 2 (app shell, tests and CI). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards that prefill the input, toasts, a loading skeleton, and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Only the **Free text** mode is wired up in the UI; Multiple choice, Your language and Hybrid show "Coming soon". Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** Phase 3 (Free text complete). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards and chips that prefill the input, Ctrl/⌘+Enter to generate, a draft that survives a refresh, Regenerate, toasts, a loading skeleton, a Recent list of the last 10 prompts (kept in this browser only), and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Only the **Free text** mode is wired up in the UI; Multiple choice, Your language and Hybrid show "Coming soon". Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
@@ -17,7 +17,8 @@ frontend/             React + Vite + TypeScript + Tailwind v4
   src/api/client.ts   typed calls to the backend; failures throw ApiError
   src/content/        all page copy as data (how it works, examples, mode names): edit text here
   src/components/     page sections, shared UI (ui/ controls), toast/ (ToastProvider + useToast)
-  src/hooks/          custom hooks, e.g. useModeParam (the mode in ?mode=)
+  src/hooks/          custom hooks: useModeParam (?mode=), useDraft, useRecentPrompts
+  src/lib/            plain helpers: storage.ts (safe localStorage), text.ts
   src/modes/          one component per input mode
   src/test/setup.ts   test setup; tests sit next to their code as *.test.ts(x)
   public/             static files served as-is (favicon.svg)

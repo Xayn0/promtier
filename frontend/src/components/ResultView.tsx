@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { countWords } from '../lib/text.ts'
 import { useToast } from './toast/useToast.ts'
 import Button from './ui/Button.tsx'
 import Skeleton from './ui/Skeleton.tsx'
@@ -11,6 +12,9 @@ interface ResultViewProps {
   prompt: string | null
   loading: boolean
   onStartOver: () => void
+  // Re-runs the last request. Left out when there's nothing to re-run (e.g. a prompt opened
+  // from the Recent list), which hides the button.
+  onRegenerate?: () => void
 }
 
 // Fade masks for the scroll body: only on the edge(s) that have more text beyond them.
@@ -24,7 +28,7 @@ function fadeMask(above: boolean, below: boolean): string | undefined {
 
 // The paper panel: a fixed header, a body that scrolls on its own when the prompt is long,
 // and a fixed footer so Copy is always in reach.
-export default function ResultView({ prompt, loading, onStartOver }: ResultViewProps) {
+export default function ResultView({ prompt, loading, onStartOver, onRegenerate }: ResultViewProps) {
   const toast = useToast()
   const bodyRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ above: false, below: false })
@@ -75,7 +79,9 @@ export default function ResultView({ prompt, loading, onStartOver }: ResultViewP
       <div className="flex shrink-0 items-baseline justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
         <h2 className="text-[21px] leading-7 text-ink">Your prompt</h2>
         {showPrompt && (
-          <span className="text-xs text-ink-muted">{prompt.split(/\s+/).filter(Boolean).length} words</span>
+          <span className="text-xs text-ink-muted">
+            {countWords(prompt)} words · {prompt.length} characters
+          </span>
         )}
       </div>
 
@@ -107,11 +113,18 @@ export default function ResultView({ prompt, loading, onStartOver }: ResultViewP
       )}
 
       {showPrompt && (
-        <div className="flex shrink-0 gap-2 border-t border-paper-line px-4 py-3 sm:justify-end sm:px-6 sm:py-4">
-          <Button variant="paper-secondary" onClick={onStartOver} className="flex-1 sm:flex-none">
+        // Phones: Copy on its own full-width row first (the main action), the other two below it.
+        // From sm up: one row, right-aligned, in reading order.
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-paper-line px-4 py-3 sm:flex sm:justify-end sm:px-6 sm:py-4">
+          <Button variant="paper-secondary" onClick={onStartOver} className={onRegenerate ? '' : 'col-span-2'}>
             Start over
           </Button>
-          <Button variant="ink" onClick={copy} className="flex-1 sm:flex-none">
+          {onRegenerate && (
+            <Button variant="paper-secondary" onClick={onRegenerate}>
+              Regenerate
+            </Button>
+          )}
+          <Button variant="ink" onClick={copy} className="order-first col-span-2 sm:order-none">
             Copy
           </Button>
         </div>

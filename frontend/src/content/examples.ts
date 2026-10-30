@@ -1,6 +1,7 @@
 // The example cards, kept as data like howItWorks.ts. Clicking a card switches to its mode;
 // `prefill` is the text it puts in the input. Free text uses it now; the other modes can read
 // it once they're built (e.g. the German sample for "Your language").
+// An example with a `chip` label also appears as a quick-fill chip under the Free text box.
 
 import type { Mode } from '../types.ts'
 
@@ -10,6 +11,7 @@ export interface Example {
   title: string
   description: string
   prefill?: string
+  chip?: string
 }
 
 export const EXAMPLES_TITLE = 'Examples'
@@ -20,6 +22,7 @@ export const EXAMPLES: Example[] = [
     id: 'landlord-email',
     mode: 'text',
     title: 'Email to a landlord',
+    chip: 'Landlord email',
     description: 'A polite but firm request to fix the heating.',
     prefill:
       'Write a polite but firm email to my landlord asking them to fix the heating before winter. It has been broken for two weeks and I already asked once by phone.',
@@ -28,6 +31,7 @@ export const EXAMPLES: Example[] = [
     id: 'study-plan',
     mode: 'text',
     title: 'Exam study plan',
+    chip: 'Study plan',
     description: 'A two-week plan for a linear algebra exam.',
     prefill:
       'Make me a two-week study plan for a first-semester linear algebra exam. I can study about two hours a day and I struggle most with eigenvalues and proofs.',
@@ -36,6 +40,7 @@ export const EXAMPLES: Example[] = [
     id: 'python-script',
     mode: 'text',
     title: 'A small Python script',
+    chip: 'Python script',
     description: 'Rename photos by the date they were taken.',
     prefill:
       'Write a Python script that renames all photos in a folder to the date they were taken (from the EXIF data), like 2026-10-30_14-05-12.jpg. Skip files without a date and print what it did.',
@@ -61,3 +66,8 @@ export const EXAMPLES: Example[] = [
     description: 'Mix quick answers with your own notes for a 10-minute talk.',
   },
 ]
+
+// The Free text chips: every text example that has a chip label and some text to fill in.
+export const TEXT_CHIPS = EXAMPLES.filter(
+  (e): e is Example & { chip: string; prefill: string } => e.mode === 'text' && !!e.chip && !!e.prefill,
+)

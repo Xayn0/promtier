@@ -33,3 +33,12 @@ def test_bad_json_from_the_model_is_upstream(client):
     res = client.post("/api/next-question", json={"mode": "mcq", "goal": "Help me"})
     assert res.status_code == 502
     assert res.json()["error"] == {"code": "upstream", "message": "The AI returned an invalid question"}
+
+
+def test_malformed_json_points_at_the_body(client):
+    # Not valid JSON (cut off mid-object), so there's no field name to report: just "body".
+    res = client.post("/api/generate", content='{"mode": "text",', headers={"Content-Type": "application/json"})
+    assert res.status_code == 422
+    error = res.json()["error"]
+    assert error["code"] == "validation"
+    assert error["details"][0]["field"] == "body"
