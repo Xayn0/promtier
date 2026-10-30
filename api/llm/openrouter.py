@@ -34,7 +34,6 @@ DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 # slow connections alive that way) would never trip them. So the reply is read in chunks and
 # cut off once DEADLINE_SECONDS have passed in total (LLM_TIMEOUT_SECONDS overrides it).
 DEADLINE_SECONDS = 25.0
-TIMEOUT = httpx.Timeout(DEADLINE_SECONDS, connect=5.0)
 # One retry for errors that are often momentary (busy or a server hiccup), after a short pause.
 # Waiting before retrying ("backoff") gives the other side a moment instead of hammering it.
 RETRY_STATUSES = {429, 500, 502, 503, 504}
@@ -81,7 +80,8 @@ class OpenRouterProvider(LLMProvider):
         # One client for the provider's lifetime (get_provider is cached), so connections are reused.
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"),
-            timeout=TIMEOUT,
+            # Also wait no longer than the deadline for the first byte (5 s to connect).
+            timeout=httpx.Timeout(deadline_seconds, connect=5.0),
             transport=transport,
             headers={
                 "Authorization": f"Bearer {api_key}",

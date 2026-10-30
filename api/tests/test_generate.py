@@ -6,7 +6,24 @@ import pytest
 def test_health(client):
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json() == {"status": "ok"}
+    assert res.json() == {"status": "ok", "provider": "mock", "model": None}
+
+
+def test_health_names_the_real_provider_but_never_the_key(client, monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+    monkeypatch.setenv("LLM_MODEL", "vendor/model:free")
+    monkeypatch.setenv("LLM_API_KEY", "sk-or-v1-secret")
+    res = client.get("/api/health")
+    assert res.json() == {"status": "ok", "provider": "openrouter", "model": "vendor/model:free"}
+    assert "secret" not in res.text
+
+
+def test_env_file_is_found_from_the_repo_root():
+    from pathlib import Path
+
+    from api.index import ENV_FILE
+
+    assert ENV_FILE == Path(__file__).resolve().parents[2] / ".env"
 
 
 # @pytest.mark.parametrize runs the same test once per tuple, so each mode is its own test

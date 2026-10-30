@@ -6,6 +6,7 @@ Then the interactive API docs are at http://localhost:8000/docs.
 """
 
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI
@@ -16,8 +17,11 @@ from api.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from api.ratelimit import rate_limit
 from api.routes import generate, next_question, translate
 
-# Read .env (if there is one) into environment variables, e.g. LLM_PROVIDER.
-load_dotenv()
+# Read .env (if there is one) into environment variables, e.g. LLM_PROVIDER. The path is the repo
+# root, worked out from this file's location, so it's found whatever folder uvicorn starts in.
+# Variables already set in the environment win (that's how Vercel's settings take effect).
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(ENV_FILE)
 
 # The local Vite dev server, under both names a browser may use for it.
 DEFAULT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
@@ -67,4 +71,8 @@ for module in (generate, next_question, translate):
 
 @app.get("/api/health", tags=["meta"])
 def health():
-    return {"status": "ok"}
+    # Which AI the server is using, so "is it the mock or the real model?" is one click to answer
+    # (http://localhost:8000/api/health). Only names, never the key.
+    provider = os.getenv("LLM_PROVIDER", "mock").strip().lower() or "mock"
+    model = os.getenv("LLM_MODEL", "").strip() if provider != "mock" else None
+    return {"status": "ok", "provider": provider, "model": model or None}
