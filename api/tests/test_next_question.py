@@ -35,7 +35,7 @@ def _run_chain(client, first_choice: str) -> list[str]:
     [
         ("email", ["output", "tone", "recipient", "cta"]),
         ("code", ["output", "language", "priorities"]),
-        ("other", ["output", "details"]),
+        ("essay", ["output", "details"]),  # anything but Email or Code
     ],
     ids=["email-4", "code-3", "other-2"],
 )
@@ -76,3 +76,32 @@ def test_26_answers_is_a_validation_error(client):
 def test_text_mode_is_not_allowed(client):
     res = client.post("/api/next-question", json={"mode": "text"})
     assert res.status_code == 422
+
+
+def test_mock_chains_cover_every_question_type(client):
+    # Between them, the Email, Code and Other chains use all four types the UI must render.
+    seen = set()
+    for first_choice in ("email", "code", "essay"):
+        history: list[dict] = []
+        while True:
+            body = client.post("/api/next-question", json={"mode": "mcq", "goal": "x", "history": history}).json()
+            if body["done"]:
+                break
+            question = body["question"]
+            seen.add(question["type"])
+            history.append({"question": question, "answer": _answer(question, first_choice if not history else None)})
+    assert seen == {"single", "multi", "text", "yesno"}
+
+
+def test_a_skipped_answer_is_accepted(client):
+    # Skip sends the empty answer {"optionIds": []}. A skipped first question leads to the short
+    # default chain, and /generate shows it as "(skipped)".
+    first = client.post("/api/next-question", json={"mode": "mcq", "goal": "x"}).json()["question"]
+    history = [{"question": first, "answer": {"optionIds": []}}]
+
+    res = client.post("/api/next-question", json={"mode": "mcq", "goal": "x", "history": history})
+    assert res.status_code == 200
+    assert res.json()["question"]["id"] == "details"
+
+    prompt = client.post("/api/generate", json={"mode": "mcq", "goal": "x", "history": history}).json()["prompt"]
+    assert "What should the AI produce? (skipped)" in prompt

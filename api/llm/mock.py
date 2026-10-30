@@ -23,7 +23,6 @@ FIRST_QUESTION = {
         {"id": "email", "label": "Email"},
         {"id": "code", "label": "Code"},
         {"id": "essay", "label": "Essay/article"},
-        {"id": "other", "label": "Something else"},
     ],
     "allowOther": True,
 }

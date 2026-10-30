@@ -4,7 +4,7 @@ import type { Example } from './content/examples.ts'
 import { ApiError, generatePrompt } from './api/client.ts'
 import { useModeParam } from './hooks/useModeParam.ts'
 import { DEFAULT_LANGUAGE } from './content/languages.ts'
-import { clearDraft, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
+import { clearDraft, MCQ_GOAL_DRAFT_KEY, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
 import { useRecentPrompts, type RecentPrompt } from './hooks/useRecentPrompts.ts'
 import { useToast } from './components/toast/useToast.ts'
 import Header from './components/Header.tsx'
@@ -30,6 +30,7 @@ function scrollToId(id: string) {
 // The saved-draft key of each mode that has one ("Start over" clears it).
 const DRAFT_KEYS: Partial<Record<Mode, string>> = {
   text: TEXT_DRAFT_KEY,
+  mcq: MCQ_GOAL_DRAFT_KEY,
   native: nativeDraftKey(DEFAULT_LANGUAGE),
 }
 
@@ -103,7 +104,7 @@ export default function App() {
   function pickExample(example: Example) {
     setMode(example.mode)
     setError(null)
-    // Free text and Your language take the example's text (see content/examples.ts).
+    // Each mode takes the example's text: the input, or the goal for Multiple choice.
     setPrefill(example.prefill ? { mode: example.mode, text: example.prefill } : null)
     setFormKey((k) => k + 1)
     scrollToId('modes')
@@ -145,7 +146,9 @@ export default function App() {
                     error={error}
                   />
                 )}
-                {mode === 'mcq' && <McqMode />}
+                {mode === 'mcq' && (
+                  <McqMode key={formKey} initialText={initialText} onSubmit={handleSubmit} error={error} />
+                )}
                 {mode === 'native' && (
                   <NativeLanguageMode
                     key={formKey}

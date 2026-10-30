@@ -1,6 +1,6 @@
 // The example cards, kept as data like howItWorks.ts. Clicking a card switches to its mode;
-// `prefill` is the text it puts in the input. Free text uses it now; the other modes can read
-// it once they're built (e.g. the German sample for "Your language").
+// `prefill` is the text it puts in the input (the goal, for Multiple choice). Hybrid can read
+// it once it's built.
 // An example with a `chip` label also appears as a quick-fill chip under the Free text box.
 
 import type { Mode } from '../types.ts'
@@ -50,6 +50,7 @@ export const EXAMPLES: Example[] = [
     mode: 'mcq',
     title: 'Cover letter, step by step',
     description: 'Answer a few questions instead of writing it all out.',
+    prefill: 'A cover letter for a summer internship at a software company',
   },
   {
     id: 'native-german',

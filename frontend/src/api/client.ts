@@ -30,15 +30,24 @@ function isErrorBody(body: unknown): body is ApiErrorBody {
   return typeof error?.code === 'string' && typeof error.message === 'string'
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+// Optional per-call settings. `signal` comes from an AbortController: calling controller.abort()
+// cancels the request (see hooks/useInterview.ts, which cancels a question that's no longer wanted).
+export interface RequestOptions {
+  signal?: AbortSignal
+}
+
+async function request<T>(path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: options.signal,
     })
-  } catch {
+  } catch (e) {
+    // A cancelled request isn't a network problem: pass the AbortError on so callers can ignore it.
+    if (options.signal?.aborted) throw e
     throw new ApiError('network', "Can't reach the Promtier API. Is the backend running?", 0)
   }
 
@@ -64,8 +73,8 @@ export function generatePrompt(req: GenerateRequest): Promise<GenerateResponse> 
   return request('/generate', req)
 }
 
-export function nextQuestion(req: NextQuestionRequest): Promise<NextQuestionResponse> {
-  return request('/next-question', req)
+export function nextQuestion(req: NextQuestionRequest, options?: RequestOptions): Promise<NextQuestionResponse> {
+  return request('/next-question', req, options)
 }
 
 export function translate(req: TranslateRequest): Promise<TranslateResponse> {

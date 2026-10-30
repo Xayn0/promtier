@@ -4,9 +4,11 @@ import { readItem, removeItem, writeItem } from '../lib/storage.ts'
 // Keeps a text box's unsent text in localStorage, so a refresh or a closed tab doesn't lose it
 // (the plan's "draft persistence"). The draft is kept after generating too, because people
 // usually tweak and generate again; the Clear button and "Start over" remove it.
-// Each box has its own key: Free text, and one per language in "Your language".
+// Each box has its own key: Free text, the Multiple choice goal, and one per language in
+// "Your language".
 
 export const TEXT_DRAFT_KEY = 'draft:text'
+export const MCQ_GOAL_DRAFT_KEY = 'draft:mcq:goal'
 export const nativeDraftKey = (language: string) => `draft:native:${language}`
 export const DRAFT_SAVE_DELAY_MS = 300
 
