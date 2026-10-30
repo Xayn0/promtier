@@ -1,6 +1,8 @@
-import { useId, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 
-interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+// ComponentProps<'textarea'> is every prop a <textarea> takes, including `ref` (in React 19 a
+// ref is a normal prop), so a parent can pass a ref straight through to the real element.
+interface TextareaProps extends ComponentProps<'textarea'> {
   label: string
   hint?: ReactNode
   error?: string | null

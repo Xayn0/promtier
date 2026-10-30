@@ -1,0 +1,6 @@
+# Tools for developing and testing the backend. They never run on Vercel, so they stay out of
+# requirements.txt. Install both with: pip install -r api/requirements-dev.txt
+-r requirements.txt
+pytest   # the test runner: finds test_*.py files in api/tests and runs every test_* function
+httpx    # FastAPI's TestClient uses it to send fake HTTP requests to the app
+ruff     # linter + formatter for Python (the backend's ESLint + Prettier in one tool)

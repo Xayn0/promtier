@@ -1,5 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useToast } from './toast/useToast.ts'
 import Button from './ui/Button.tsx'
+import Skeleton from './ui/Skeleton.tsx'
+
+// Placeholder line widths while generating: a short "heading", a paragraph, another heading...
+// so the skeleton looks roughly like the prompt that's coming.
+const SKELETON_LINES = ['w-5/12', 'w-11/12', 'w-10/12', 'w-8/12', 'mt-3 w-4/12', 'w-11/12', 'w-9/12']
 
 interface ResultViewProps {
   prompt: string | null
@@ -19,7 +25,7 @@ function fadeMask(above: boolean, below: boolean): string | undefined {
 // The paper panel: a fixed header, a body that scrolls on its own when the prompt is long,
 // and a fixed footer so Copy is always in reach.
 export default function ResultView({ prompt, loading, onStartOver }: ResultViewProps) {
-  const [copied, setCopied] = useState(false)
+  const toast = useToast()
   const bodyRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ above: false, below: false })
 
@@ -45,19 +51,14 @@ export default function ResultView({ prompt, loading, onStartOver }: ResultViewP
     return () => observer.disconnect()
   }, [prompt, loading])
 
-  useEffect(() => {
-    if (!copied) return
-    const t = setTimeout(() => setCopied(false), 2000)
-    return () => clearTimeout(t)
-  }, [copied])
-
   async function copy() {
     if (!prompt) return
     try {
       await navigator.clipboard.writeText(prompt)
-      setCopied(true)
+      toast.success('Copied to clipboard')
     } catch {
       // Clipboard can be blocked (e.g. plain http on a phone); the text is still selectable.
+      toast.error("Couldn't copy. Select the text and copy it yourself.")
     }
   }
 
@@ -79,11 +80,11 @@ export default function ResultView({ prompt, loading, onStartOver }: ResultViewP
       </div>
 
       {loading ? (
-        <div className="flex flex-col gap-2 px-4 pb-6 sm:px-6">
+        <div className="flex flex-col gap-2.5 px-4 pt-1 pb-6 sm:px-6">
           <span className="sr-only">Generating your prompt</span>
-          <div className="h-3 w-11/12 animate-pulse rounded-sm bg-paper-line" />
-          <div className="h-3 w-9/12 animate-pulse rounded-sm bg-paper-line" />
-          <div className="h-3 w-10/12 animate-pulse rounded-sm bg-paper-line" />
+          {SKELETON_LINES.map((width, i) => (
+            <Skeleton key={i} tone="paper" className={width} />
+          ))}
         </div>
       ) : showPrompt ? (
         <div
@@ -111,7 +112,7 @@ export default function ResultView({ prompt, loading, onStartOver }: ResultViewP
             Start over
           </Button>
           <Button variant="ink" onClick={copy} className="flex-1 sm:flex-none">
-            {copied ? 'Copied' : 'Copy'}
+            Copy
           </Button>
         </div>
       )}

@@ -1,0 +1,63 @@
+// The example cards, kept as data like howItWorks.ts. Clicking a card switches to its mode;
+// `prefill` is the text it puts in the input. Free text uses it now; the other modes can read
+// it once they're built (e.g. the German sample for "Your language").
+
+import type { Mode } from '../types.ts'
+
+export interface Example {
+  id: string
+  mode: Mode
+  title: string
+  description: string
+  prefill?: string
+}
+
+export const EXAMPLES_TITLE = 'Examples'
+export const EXAMPLES_INTRO = 'Pick one to try it out. You can edit everything before generating.'
+
+export const EXAMPLES: Example[] = [
+  {
+    id: 'landlord-email',
+    mode: 'text',
+    title: 'Email to a landlord',
+    description: 'A polite but firm request to fix the heating.',
+    prefill:
+      'Write a polite but firm email to my landlord asking them to fix the heating before winter. It has been broken for two weeks and I already asked once by phone.',
+  },
+  {
+    id: 'study-plan',
+    mode: 'text',
+    title: 'Exam study plan',
+    description: 'A two-week plan for a linear algebra exam.',
+    prefill:
+      'Make me a two-week study plan for a first-semester linear algebra exam. I can study about two hours a day and I struggle most with eigenvalues and proofs.',
+  },
+  {
+    id: 'python-script',
+    mode: 'text',
+    title: 'A small Python script',
+    description: 'Rename photos by the date they were taken.',
+    prefill:
+      'Write a Python script that renames all photos in a folder to the date they were taken (from the EXIF data), like 2026-10-30_14-05-12.jpg. Skip files without a date and print what it did.',
+  },
+  {
+    id: 'mcq-cover-letter',
+    mode: 'mcq',
+    title: 'Cover letter, step by step',
+    description: 'Answer a few questions instead of writing it all out.',
+  },
+  {
+    id: 'native-german',
+    mode: 'native',
+    title: 'Write it in German',
+    description: 'Describe a birthday party plan in German.',
+    prefill:
+      'Hilf mir, eine Überraschungsparty für den 30. Geburtstag meiner Schwester zu planen. Budget etwa 300 Euro.',
+  },
+  {
+    id: 'hybrid-talk',
+    mode: 'hybrid',
+    title: 'Talk outline',
+    description: 'Mix quick answers with your own notes for a 10-minute talk.',
+  },
+]

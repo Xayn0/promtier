@@ -1,0 +1,55 @@
+# Continuous integration: GitHub runs these checks on its own machines on every push and pull
+# request to main, so a broken lint, test or build shows up as a red X on the commit.
+#
+# A workflow is made of jobs. Each job gets a fresh virtual machine and runs its steps in order;
+# if one step fails, the job stops and is marked failed. The two jobs here run in parallel.
+# `uses:` steps are ready-made actions (check out the code, install Python/Node); `run:` steps
+# are shell commands, the same ones the README tells you to run locally.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (ruff + pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          # Re-use downloaded packages between runs while the requirements files are unchanged.
+          cache: pip
+          cache-dependency-path: |
+            api/requirements.txt
+            api/requirements-dev.txt
+      - run: pip install -r api/requirements.txt -r api/requirements-dev.txt
+      - run: ruff check
+      - run: ruff format --check
+      - run: pytest
+
+  frontend:
+    name: Frontend (lint, format, test, build)
+    runs-on: ubuntu-latest
+    # Every `run:` below runs inside frontend/.
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # npm ci installs exactly what package-lock.json says (and fails if it's out of date).
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build

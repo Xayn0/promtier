@@ -1,4 +1,5 @@
 import type { Mode } from '../types.ts'
+import { MODE_LABELS, TAB_ORDER } from '../content/modes.ts'
 import Tabs from './ui/Tabs.tsx'
 
 interface ModePickerProps {
@@ -8,13 +9,8 @@ interface ModePickerProps {
 
 export const MODE_ID_PREFIX = 'mode'
 
-const MODES: { id: Mode; label: string }[] = [
-  { id: 'mcq', label: 'Multiple choice' },
-  { id: 'text', label: 'Free text' },
-  { id: 'native', label: 'Deutsch' },
-  { id: 'hybrid', label: 'Hybrid' },
-]
+const TABS = TAB_ORDER.map((id) => ({ id, label: MODE_LABELS[id] }))
 
 export default function ModePicker({ mode, onChange }: ModePickerProps) {
-  return <Tabs label="Input mode" items={MODES} value={mode} onChange={onChange} idPrefix={MODE_ID_PREFIX} />
+  return <Tabs label="Input mode" items={TABS} value={mode} onChange={onChange} idPrefix={MODE_ID_PREFIX} />
 }

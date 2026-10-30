@@ -2,10 +2,7 @@
 
 Helps you write better prompts for LLMs. You tell Promtier what you want in one of several modes, and an LLM turns it into a clear, well-structured English prompt.
 
-**Status:** Phase 1 (API layer + mock LLM). The full UI is built and works on phones and desktops. The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, but they're backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Only the **Free text** mode is wired up in the UI; Multiple choice, Deutsch and Hybrid show "Coming soon". Next:
-- the LLM step: a real provider and the system prompts in `api/prompts/`
-- the remaining modes UI
-- deploy to Vercel
+**Status:** Phase 2 (app shell, tests and CI). The UI works on phones and desktops: header links to "How it works" and "Examples", example cards that prefill the input, toasts, a loading skeleton, and the mode kept in the URL (`?mode=mcq`). The backend has the plan's three routes (`/api/generate`, `/api/next-question`, `/api/translate`) with validation and one error shape, backed by a **mock LLM** that returns canned, deterministic replies (marked `[mock]`). Only the **Free text** mode is wired up in the UI; Multiple choice, Your language and Hybrid show "Coming soon". Tests and CI now ship with every phase. What comes next is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Input modes
 1. **MCQ**: answer multiple-choice questions about your goal.
@@ -18,8 +15,12 @@ Helps you write better prompts for LLMs. You tell Promtier what you want in one 
 frontend/             React + Vite + TypeScript + Tailwind v4
   src/types.ts        request/response types (mirror of api/schemas.py: change both together)
   src/api/client.ts   typed calls to the backend; failures throw ApiError
-  src/components/     shared UI (mode picker, result view, ui/ controls)
+  src/content/        all page copy as data (how it works, examples, mode names): edit text here
+  src/components/     page sections, shared UI (ui/ controls), toast/ (ToastProvider + useToast)
+  src/hooks/          custom hooks, e.g. useModeParam (the mode in ?mode=)
   src/modes/          one component per input mode
+  src/test/setup.ts   test setup; tests sit next to their code as *.test.ts(x)
+  public/             static files served as-is (favicon.svg)
   eslint.config.js    lint rules; .prettierrc is the formatting style
 api/                  FastAPI (Python), in Vercel's Python layout
   index.py            the app: routers under /api, error handlers, CORS, /api/health
@@ -29,19 +30,24 @@ api/                  FastAPI (Python), in Vercel's Python layout
   routes/             thin routers: generate, next_question, translate
   llm/                LLMProvider interface, the mock, get_provider() (LLM_PROVIDER env var)
   prompts/            one system prompt per task (placeholders until the LLM step)
+  tests/              pytest tests; conftest.py has the shared `client` fixture
+  requirements-dev.txt  test and lint tools (pytest, httpx, ruff); never deployed
+pyproject.toml        ruff and pytest settings
+.github/workflows/    ci.yml: lint, tests and build on every push and PR to main
+docs/PLAN.md          the phases, short version
 .vscode/              format-on-save with Prettier, recommended extensions
 vercel.json           deploy config
 .env.example          environment variables to copy into .env
 ```
 
 ## Run locally
-You need Node 20+ and Python 3.10+. No `.env` is needed yet: `LLM_PROVIDER` defaults to `mock`, which needs no API key.
+You need Node 22.12+ and Python 3.10+. No `.env` is needed yet: `LLM_PROVIDER` defaults to `mock`, which needs no API key.
 
 Backend, in a terminal at the repo root (Windows PowerShell):
 ```
 python -m venv api\.venv
 api\.venv\Scripts\Activate.ps1
-pip install -r api\requirements.txt
+pip install -r api\requirements-dev.txt
 uvicorn api.index:app --reload --port 8000
 ```
 On macOS/Linux, activate with `source api/.venv/bin/activate`. Check it at http://localhost:8000/api/health and try every route from the interactive API docs at http://localhost:8000/docs.
@@ -49,12 +55,32 @@ On macOS/Linux, activate with `source api/.venv/bin/activate`. Check it at http:
 Frontend, in a second terminal:
 ```
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
-Open http://localhost:5173. The Vite dev server proxies `/api` to `http://localhost:8000`, so start the backend first. To try it on your phone, run `npm run dev -- --host` and open the Network URL it prints (same Wi-Fi).
+`npm ci` installs exactly the versions in `package-lock.json`; use `npm install <package>` only when adding a dependency. Open http://localhost:5173. The Vite dev server proxies `/api` to `http://localhost:8000`, so start the backend first. To try it on your phone, run `npm run dev -- --host` and open the Network URL it prints (same Wi-Fi).
 
 Code style, from `frontend/`: `npm run lint` (ESLint), `npm run format` (Prettier rewrites files) and `npm run format:check` (Prettier checks only). In VS Code, install the recommended extensions and files format on save.
+
+## Running tests
+Every phase ships with tests. GitHub runs all of the checks below on each push and pull request to `main` (`.github/workflows/ci.yml`; results are in the repo's **Actions** tab), so run them locally before pushing.
+
+Backend, from the repo root with the venv active (`requirements-dev.txt` installs pytest, httpx and ruff):
+```
+pytest            # all tests in api/tests; add -v to list each one
+ruff check        # lint; `ruff check --fix` fixes what it can
+ruff format       # format the Python code; `ruff format --check` only checks
+```
+The tests use FastAPI's `TestClient` with the mock LLM (its delay turned off), so they need no server, no network and no API key.
+
+Frontend, from `frontend/`:
+```
+npm test          # Vitest, once; `npm run test:watch` re-runs on every save
+npm run lint
+npm run format:check
+npm run build
+```
+Frontend tests run in jsdom (a fake browser inside Node) with Testing Library and a mocked `fetch`, so the backend doesn't need to be running.
 
 ## Design
 Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI, JetBrains Mono for prompts. The tokens are a Tailwind v4 `@theme` in `frontend/src/index.css` (class names match token names, e.g. `bg-surface`, `text-fg-muted`, `bg-paper text-ink`). Shared controls are in `frontend/src/components/ui/`.

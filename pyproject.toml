@@ -1,0 +1,22 @@
+# Settings for the Python tools (ruff and pytest). The backend isn't a package we publish, so
+# this file only holds tool config. Both tools find it by looking upward from where they run.
+
+[tool.ruff]
+line-length = 120
+# The oldest Python the README supports. pyupgrade (UP) only suggests syntax that works there.
+target-version = "py310"
+extend-exclude = ["api/.venv"]
+
+[tool.ruff.lint]
+# E = pycodestyle errors, F = pyflakes (unused imports, undefined names), I = import sorting,
+# B = bugbear (likely bugs), UP = pyupgrade (newer, simpler syntax).
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["api"]
+
+[tool.pytest.ini_options]
+testpaths = ["api/tests"]
+# Newer Starlette warns that its TestClient will move from httpx to a successor package.
+# httpx still works; revisit when Starlette drops it.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

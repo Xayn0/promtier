@@ -1,7 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// vitest/config's defineConfig is Vite's, plus the `test` block below (Vitest reads this same
+// file, so tests see the same plugins as the app).
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -9,5 +11,10 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8000',
     },
+  },
+  test: {
+    // jsdom is a fake browser (document, window, history) that runs inside Node.
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
   },
 })

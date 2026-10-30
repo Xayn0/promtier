@@ -1,0 +1,23 @@
+# Promtier plan (short version)
+
+The full plan lives in the project's plan doc. This is the one-line-per-phase map, so the repo
+says where it stands. Phases 2-8 are built on the mock LLM; the real model comes after them.
+
+**Tests ship with every phase from Phase 2 on**, and CI (`.github/workflows/ci.yml`) runs them
+on every push and pull request to `main`.
+
+| Phase | What | Status |
+| --- | --- | --- |
+| 1 | **API layer and mock LLM:** `/generate`, `/next-question`, `/translate` with Pydantic schemas, one error shape, the `LLMProvider` interface + `MockProvider`, mirrored TS types and `client.ts`. | Done |
+| 2 | **App shell:** nav anchors, How it works and Examples sections from content data, footer, toasts, skeletons, `?mode=` in the URL, meta tags and favicon. Plus the test and CI tooling pulled forward from Phase 7. | In progress |
+| 3 | **Free text complete:** example chips, Ctrl/Cmd+Enter, the draft kept in localStorage, Regenerate, a word count, and the last 10 prompts kept in the browser only. | |
+| 4 | **Your language:** `/translate` fills an editable English preview, then `/generate` runs on it. German now; RTL-ready layout (CSS logical properties, `dir`) for Arabic later. | |
+| 5 | **Adaptive interview (MCQ):** the client keeps the goal + Q/A history and calls `/next-question` each turn; typed questions (single/multi/text/yesno) or done. `useInterview` reducer + `QuestionCard`. Editing an answer drops the later ones; Stop button; 25-question cap on the server. | |
+| 6 | **Hybrid:** free text (translated if needed) becomes context for the same interview loop; the LLM asks only about gaps, then `/generate` runs on text + answers. | |
+| 7 | **Quality pass:** accessibility (keyboard, focus, labels, contrast), responsive checks at 360-1280px, empty and error states everywhere. | |
+| 8 | **Hardening (no deploy):** input limits, per-IP rate limiting (a shared store such as Upstash Redis, decided at deploy), CORS locked to the deployed origin, security headers, `DEPLOY.md`. | |
+
+Then:
+
+- **LLM step:** pick the provider (planned with the user), the API key in `.env`, the three system prompts in `api/prompts/`, and the model settings. It plugs into `api/llm/__init__.py` behind the same `LLMProvider` interface.
+- **Deploy:** import the repo in Vercel, set the env vars, check a preview deploy, test it, then go to production.

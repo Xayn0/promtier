@@ -8,8 +8,8 @@ import ComingSoon from '../components/ComingSoon.tsx'
 export default function NativeLanguageMode() {
   return (
     <ComingSoon
-      title="Deutsch"
-      description="Describe what you want in German; Promtier translates it to English first, because language models work best in English."
+      title="Your language"
+      description="Describe what you want in your own language (German first); Promtier translates it to English first, because language models work best in English."
     />
   )
 }

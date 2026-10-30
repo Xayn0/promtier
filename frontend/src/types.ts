@@ -1,7 +1,10 @@
 // Mirror of api/schemas.py: change both together.
 // The backend's JSON is camelCase (see CamelModel there), so these names match it exactly.
 
-export type Mode = 'text' | 'mcq' | 'native' | 'hybrid'
+// The list exists at runtime (useModeParam checks ?mode= against it); `as const` keeps the exact
+// strings, and Mode is the union of them: 'text' | 'mcq' | 'native' | 'hybrid'.
+export const MODES = ['text', 'mcq', 'native', 'hybrid'] as const
+export type Mode = (typeof MODES)[number]
 // Only German for now; 'ar' (Arabic) comes later.
 export type Language = 'de'
 
