@@ -106,3 +106,6 @@ Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI
 - **Database:** Supabase isn't used in v1 (no accounts or history). It would be added later for saved prompts.
 - **Deploy:** not done yet; the steps, env vars, smoke checklist and rollback are in [docs/DEPLOY.md](docs/DEPLOY.md).
 - **Rate limiting:** 20 AI requests per minute per IP by default (`RATE_LIMIT_PER_MINUTE`). The in-memory limiter suits local dev; a public deploy needs a shared store (see DEPLOY.md).
+
+## License
+MIT, see [LICENSE](LICENSE).
