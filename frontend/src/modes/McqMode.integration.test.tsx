@@ -53,7 +53,8 @@ beforeEach(() => {
       disconnect() {}
     },
   )
-  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  // Reduced motion on, so finished prompts show at once (the reveal has its own tests).
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }))
   Element.prototype.scrollIntoView = () => {}
   window.history.replaceState(null, '', '/?mode=mcq')
 })

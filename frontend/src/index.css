@@ -119,6 +119,19 @@
   }
 }
 
+/* A word of a prompt as it appears (hooks/useStreamReveal.ts): it fades in from slightly blurred.
+   Only opacity and filter change, which the browser can animate without re-laying out the text.
+   The 280 ms matches FADE_MS there. */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+.reveal-chunk {
+  animation: reveal-in 280ms ease-out both;
+}
+
 /* Reduced motion: if the user's OS asks for less motion, switch off every animation and
    transition (the skeleton pulse, toasts sliding in, spinners, hover fades) in one place. */
 @media (prefers-reduced-motion: reduce) {

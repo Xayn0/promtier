@@ -55,6 +55,8 @@ export default function App() {
   // The request behind the prompt on screen, so Regenerate can send it again. null when the
   // prompt came from the Recent list (only a snippet of its input is kept).
   const [lastRequest, setLastRequest] = useState<GenerateRequest | null>(null)
+  // Whether the prompt on screen is fresh from the AI (shown streaming in) or reopened (shown at once).
+  const [fresh, setFresh] = useState(false)
   // Bumped on "Start over" or an example click to reset (remount) the mode's form.
   const [formKey, setFormKey] = useState(0)
   // Text an example card wants in a mode's input. Used once: switching tabs drops it, so coming
@@ -78,6 +80,7 @@ export default function App() {
     try {
       const res = await generatePrompt(request)
       setPrompt(res.prompt)
+      setFresh(true)
       recent.add({ mode: request.mode, input: inputOf(request), prompt: res.prompt })
       return true
     } catch (e) {
@@ -116,6 +119,7 @@ export default function App() {
 
   function openRecent(item: RecentPrompt) {
     setPrompt(item.prompt)
+    setFresh(false)
     setFailure(null)
     setLastRequest(null)
     scrollToId('prompt')
@@ -189,6 +193,7 @@ export default function App() {
                 onRegenerate={lastRequest ? regenerate : undefined}
                 failure={failure}
                 onRetry={failure?.retry && lastRequest ? regenerate : undefined}
+                reveal={fresh}
               />
             </div>
 

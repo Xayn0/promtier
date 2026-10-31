@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { countWords } from '../lib/text.ts'
 import { HOW_IT_WORKS_STEPS } from '../content/howItWorks.ts'
 import type { DescribedError } from '../content/errors.ts'
+import { chunkEnds, useStreamReveal } from '../hooks/useStreamReveal.ts'
 import { useToast } from './toast/useToast.ts'
 import Button from './ui/Button.tsx'
 import Skeleton from './ui/Skeleton.tsx'
@@ -21,6 +22,9 @@ interface ResultViewProps {
   // when it can help (onRetry is left out when it can't, e.g. no AI key on the server).
   failure?: DescribedError | null
   onRetry?: () => void
+  // Reveal the prompt as if it were streaming in (a freshly generated one); false shows it at
+  // once (opened from Recent).
+  reveal?: boolean
 }
 
 // Fade masks for the scroll body: only on the edge(s) that have more text beyond them.
@@ -34,10 +38,23 @@ function fadeMask(above: boolean, below: boolean): string | undefined {
 
 // The paper panel: a fixed header, a body that scrolls on its own when the prompt is long,
 // and a fixed footer so Copy is always in reach.
-export default function ResultView({ prompt, loading, onStartOver, onRegenerate, failure, onRetry }: ResultViewProps) {
+export default function ResultView({
+  prompt,
+  loading,
+  onStartOver,
+  onRegenerate,
+  failure,
+  onRetry,
+  reveal = false,
+}: ResultViewProps) {
   const toast = useToast()
   const bodyRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState({ above: false, below: false })
+  const text = prompt && !loading ? prompt : ''
+  const streaming = useStreamReveal(text, reveal)
+  // Follow the text as it appears only while the reader is at the bottom of the panel; once they
+  // scroll up to read, it stays where they put it.
+  const followRef = useRef(true)
 
   function updateEdges() {
     const el = bodyRef.current
@@ -47,11 +64,31 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate,
     setEdges((prev) => (prev.above === above && prev.below === below ? prev : { above, below }))
   }
 
+  function onScroll() {
+    const el = bodyRef.current
+    if (el) followRef.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 8
+    updateEdges()
+  }
+
   // New prompt: back to the top, and re-measure.
   useLayoutEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0
+    followRef.current = true
     updateEdges()
   }, [prompt, loading])
+
+  // While the prompt is being revealed, keep its newest line in view (if the reader is following).
+  useLayoutEffect(() => {
+    const el = bodyRef.current
+    if (!el || streaming.done) return
+    if (followRef.current) el.scrollTop = el.scrollHeight
+    updateEdges()
+  }, [streaming.shown, streaming.done])
+
+  // Esc shows the whole prompt at once; so does clicking or starting a selection in it.
+  function onBodyKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'Escape' && !streaming.done) streaming.finish()
+  }
 
   useEffect(() => {
     const el = bodyRef.current
@@ -79,7 +116,9 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate,
     <section
       id="prompt"
       aria-live="polite"
-      aria-busy={loading}
+      // aria-busy: screen readers wait until it's false, then read the finished prompt once
+      // instead of every word as it appears.
+      aria-busy={loading || !streaming.done}
       className="flex max-h-[60dvh] min-h-[240px] flex-col rounded-lg border border-paper-line bg-paper text-ink lg:max-h-[min(calc(100dvh-7rem),640px)]"
     >
       <div className="flex shrink-0 items-baseline justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
@@ -101,7 +140,9 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate,
       ) : showPrompt ? (
         <div
           ref={bodyRef}
-          onScroll={updateEdges}
+          onScroll={onScroll}
+          onMouseDown={streaming.done ? undefined : streaming.finish}
+          onKeyDown={onBodyKeyDown}
           tabIndex={0}
           role="region"
           aria-label="Generated prompt"
@@ -109,7 +150,11 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate,
           className="scroll-paper mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-sm pe-2 ps-3 select-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink sm:mx-3"
         >
           <pre className="py-1 font-mono text-[13px] leading-[1.7] break-words whitespace-pre-wrap selection:bg-paper-line-strong/60 selection:text-ink">
-            {prompt}
+            {streaming.done ? (
+              prompt
+            ) : (
+              <RevealingText text={prompt} shown={streaming.shown} settled={streaming.settled} />
+            )}
           </pre>
         </div>
       ) : failure ? (
@@ -158,5 +203,27 @@ export default function ResultView({ prompt, loading, onStartOver, onRegenerate,
         </div>
       )}
     </section>
+  )
+}
+
+// The prompt mid-reveal: the settled part as one plain text node, then the chunks that are still
+// fading in as small spans (only the last ~0.3 s worth, so a handful of elements at most).
+function RevealingText({ text, shown, settled }: { text: string; shown: number; settled: number }) {
+  const fading = text.slice(settled, shown)
+  const ends = chunkEnds(fading)
+  return (
+    <>
+      {text.slice(0, settled)}
+      {ends.map((end, i) => {
+        const start = i ? ends[i - 1] : 0
+        // The key is where the chunk starts in the whole prompt, so a chunk keeps its span (and its
+        // fade) from frame to frame.
+        return (
+          <span key={settled + start} className="reveal-chunk">
+            {fading.slice(start, end)}
+          </span>
+        )
+      })}
+    </>
   )
 }
