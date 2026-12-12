@@ -1,7 +1,7 @@
 """Rate limiting (api/ratelimit.py): per IP, sliding window, 429 with Retry-After."""
 
 from api.index import app
-from api.ratelimit import MemoryRateLimiter, get_rate_limiter
+from api.ratelimit import DEFAULT_PER_MINUTE, MemoryRateLimiter, NoRateLimit, get_rate_limiter
 
 BODY = {"mode": "text", "text": "Write a haiku"}
 
@@ -78,3 +78,48 @@ def test_locally_x_forwarded_for_is_ignored(client, monkeypatch):
     monkeypatch.delenv("VERCEL", raising=False)
     assert client.post("/api/generate", json=BODY, headers={"x-forwarded-for": "1.1.1.1"}).status_code == 200
     assert client.post("/api/generate", json=BODY, headers={"x-forwarded-for": "2.2.2.2"}).status_code == 429
+
+
+def test_idle_ips_are_forgotten_so_memory_stays_bounded():
+    clock = FakeClock()
+    limiter = MemoryRateLimiter(5, clock=clock)
+    for n in range(100):
+        limiter.hit(f"10.0.0.{n}")
+    assert limiter.tracked_keys() == 100
+
+    clock.now += 61  # every one of those requests has left the window
+    limiter.hit("192.0.2.1")
+    assert limiter.tracked_keys() == 1
+
+
+def test_the_sweep_keeps_ips_that_are_still_inside_the_window():
+    clock = FakeClock()
+    limiter = MemoryRateLimiter(1, clock=clock)
+    limiter.hit("old")
+    clock.now += 30
+    limiter.hit("recent")
+    clock.now += 31  # "old" is out of the window, "recent" is not
+    limiter.hit("new")
+    assert limiter.tracked_keys() == 2
+    assert limiter.hit("recent") is not None  # still limited: its hit wasn't forgotten
+
+
+def test_a_bad_rate_limit_setting_falls_back_to_the_default(monkeypatch):
+    get_rate_limiter.cache_clear()
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "twenty")
+    monkeypatch.setenv("RATE_LIMIT_BACKEND", "memory")
+    try:
+        limiter = get_rate_limiter()
+        assert isinstance(limiter, MemoryRateLimiter)
+        assert limiter.per_minute == DEFAULT_PER_MINUTE
+    finally:
+        get_rate_limiter.cache_clear()
+
+
+def test_zero_switches_the_limit_off(monkeypatch):
+    get_rate_limiter.cache_clear()
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "0")
+    try:
+        assert isinstance(get_rate_limiter(), NoRateLimit)
+    finally:
+        get_rate_limiter.cache_clear()

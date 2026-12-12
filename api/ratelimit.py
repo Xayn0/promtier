@@ -18,6 +18,7 @@ The routes get the limiter through FastAPI's Depends, like the LLM provider, so 
 their own (with a fake clock) via app.dependency_overrides.
 """
 
+import logging
 import math
 import os
 import time
@@ -30,6 +31,8 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from api.errors import AppError
+
+log = logging.getLogger("promtier")
 
 WINDOW_SECONDS = 60.0
 DEFAULT_PER_MINUTE = 20
@@ -57,9 +60,11 @@ class MemoryRateLimiter(RateLimiter):
         # The clock is a parameter so tests can move time forward without waiting.
         self.clock = clock
         self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._last_sweep = clock()
 
     def hit(self, key: str) -> float | None:
         now = self.clock()
+        self._sweep(now)
         hits = self._hits[key]
         # Forget requests older than the window.
         while hits and hits[0] <= now - WINDOW_SECONDS:
@@ -69,6 +74,20 @@ class MemoryRateLimiter(RateLimiter):
             return hits[0] + WINDOW_SECONDS - now
         hits.append(now)
         return None
+
+    def tracked_keys(self) -> int:
+        """How many IPs are being remembered (for tests)."""
+        return len(self._hits)
+
+    def _sweep(self, now: float) -> None:
+        """Forget IPs whose requests have all left the window, at most once per window. Without
+        this every IP that ever called would keep an entry for as long as the process lives."""
+        if now - self._last_sweep < WINDOW_SECONDS:
+            return
+        self._last_sweep = now
+        stale = [key for key, hits in self._hits.items() if not hits or hits[-1] <= now - WINDOW_SECONDS]
+        for key in stale:
+            del self._hits[key]
 
 
 # TODO (deploy): class UpstashRateLimiter(RateLimiter) for RATE_LIMIT_BACKEND=upstash.
@@ -80,7 +99,14 @@ class MemoryRateLimiter(RateLimiter):
 @cache
 def get_rate_limiter() -> RateLimiter:
     """Pick the limiter from the environment, once (like get_provider in api/llm/__init__.py)."""
-    per_minute = int(os.getenv("RATE_LIMIT_PER_MINUTE", str(DEFAULT_PER_MINUTE)))
+    raw = os.getenv("RATE_LIMIT_PER_MINUTE", "").strip()
+    try:
+        per_minute = int(raw) if raw else DEFAULT_PER_MINUTE
+    except ValueError:
+        # A typo in the env var must not take every AI route down with a 500 (or switch the
+        # limit off): keep the default and say so in the log.
+        log.warning("RATE_LIMIT_PER_MINUTE=%r is not a whole number; using %d", raw, DEFAULT_PER_MINUTE)
+        per_minute = DEFAULT_PER_MINUTE
     if per_minute <= 0:
         return NoRateLimit()
     backend = os.getenv("RATE_LIMIT_BACKEND", "memory").strip().lower()
