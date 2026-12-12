@@ -1,4 +1,4 @@
-"""The plan's error codes that don't come from bad input: missing_key (503) and upstream (502)."""
+"""The error codes that don't come from bad input: missing_key (503) and upstream (502)."""
 
 from api.index import app
 from api.llm import get_provider

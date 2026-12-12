@@ -31,7 +31,7 @@ api/                  FastAPI (Python), in Vercel's Python layout
 pyproject.toml        ruff and pytest settings
 .github/workflows/    ci.yml: lint, tests and build on every push and PR to main
 docs/PLAN.md          the phases, short version
-docs/DEPLOY.md        how to deploy to Vercel (not done yet)
+docs/DEPLOY.md        how it is deployed to Vercel
 docs/LLM.md           the AI provider, model choice, call costs, how to switch models
 .python-version       the Python version for Vercel (3.12)
 .vscode/              format-on-save with Prettier, recommended extensions
@@ -77,5 +77,5 @@ Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI
 ## Notes
 - **LLM:** `LLM_PROVIDER` picks `mock`, `openrouter` (one OpenAI-compatible API) or `chain` (several tried in order); all implement the `LLMProvider` interface. The system prompts are `api/prompts/*.md`. See [docs/LLM.md](LLM.md).
 - **Database:** Supabase isn't used in v1 (no accounts or history). It would be added later for saved prompts.
-- **Deploy:** not done yet; the steps, env vars, smoke checklist and rollback are in [docs/DEPLOY.md](DEPLOY.md).
+- **Deploy:** live at https://promtier.vercel.app; the steps, env vars, smoke checklist and rollback are in [docs/DEPLOY.md](DEPLOY.md).
 - **Rate limiting:** 20 AI requests per minute per IP by default (`RATE_LIMIT_PER_MINUTE`). The in-memory limiter suits local dev; a public deploy needs a shared store (see DEPLOY.md).
