@@ -9,7 +9,8 @@ frontend/             React + Vite + TypeScript + Tailwind v4
   src/api/client.ts   typed calls to the backend; failures throw ApiError
   src/content/        all page copy as data (how it works, examples, mode names): edit text here
   src/components/     page sections, shared UI (ui/ controls), toast/ (ToastProvider + useToast)
-  src/hooks/          custom hooks: useModeParam (?mode=), useDraft, useRecentPrompts
+  src/hooks/          custom hooks: useGenerate (the /generate call; latest request wins), useInterview,
+                      useNativeFlow, useModeParam (?mode=), useDraft, useRecentPrompts, useStreamReveal
   src/lib/            plain helpers: storage.ts (safe localStorage), text.ts
   src/modes/          one component per input mode
   src/test/setup.ts   test setup; tests sit next to their code as *.test.ts(x)
