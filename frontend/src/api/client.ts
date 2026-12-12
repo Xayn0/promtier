@@ -63,6 +63,11 @@ async function request<T>(path: string, body?: unknown, options: RequestOptions 
     if (isErrorBody(data)) throw new ApiError(data.error.code, data.error.message, res.status)
     throw new ApiError('unknown', `Request failed (${res.status})`, res.status)
   }
+  // A 200 that isn't a JSON object (e.g. the SPA's index.html served for a mis-routed /api path)
+  // would otherwise reach the caller as null and crash it on `res.prompt`.
+  if (data === null || typeof data !== 'object') {
+    throw new ApiError('unknown', 'The API sent an unexpected response.', res.status)
+  }
   return data as T
 }
 

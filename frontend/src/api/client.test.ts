@@ -44,6 +44,14 @@ describe('api client', () => {
     await expect(health()).rejects.toMatchObject({ code: 'unknown', status: 502 })
   })
 
+  it('rejects a successful response that is not JSON instead of returning null', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<!doctype html><html></html>', { status: 200 })))
+
+    const error = await generatePrompt({ mode: 'text', text: 'x' }).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ code: 'unknown', status: 200 })
+  })
+
   it('uses code "network" when the API cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
