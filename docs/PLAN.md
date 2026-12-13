@@ -1,7 +1,8 @@
-# Promtier plan (short version)
+# How Promtier was built
 
-The full plan lives in the project's plan doc. This is the one-line-per-phase map, so the repo
-says where it stands. Phases 2-8 are built on the mock LLM; the real model comes after them.
+The project was built in phases, one commit each (see `git log`). This is the one-line-per-phase
+map; code comments that mention "Phase N" refer to it. Phases 2-8 are built on the mock LLM; the
+real model comes after them.
 
 **Tests ship with every phase from Phase 2 on**, and CI (`.github/workflows/ci.yml`) runs them
 on every push and pull request to `main`.
@@ -19,4 +20,6 @@ on every push and pull request to `main`.
 
 **LLM step: done.** OpenAI-compatible provider (`api/llm/openai_compat.py`) with a fallback chain (`api/llm/chain.py`): Groq first, OpenRouter as the backup, the three real system prompts in `api/prompts/`, `isLast` to save a call per interview, and the model eval in [LLM.md](LLM.md). The mock stays the default for UI work, tests and CI.
 
-**What's left:** the deploy, only when the user says so, following [DEPLOY.md](DEPLOY.md): Vercel import, env vars, preview, test, production. Before a public launch: the Upstash rate limiter, and a paid or faster model if the free tier's ~50 calls a day and slow replies are too limiting.
+**Deploy: done.** Live at https://promtier.vercel.app, set up following [DEPLOY.md](DEPLOY.md).
+
+**What's left:** a shared rate-limit store (Upstash; the in-memory limiter only partly works across serverless instances) and a paid or faster model if the free tiers' daily limits and slow replies get in the way.

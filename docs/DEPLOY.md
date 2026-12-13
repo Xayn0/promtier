@@ -1,8 +1,9 @@
 # Deploying Promtier to Vercel
 
-Not deployed yet. This is the checklist for when the LLM step is done and you decide to go
-public. One Vercel project serves both halves from one domain: the React build as static files,
-and the FastAPI app in `api/` as a Python serverless function under `/api`.
+Promtier runs at https://promtier.vercel.app. This is the checklist used to deploy it, and to
+redeploy or set up another instance. One Vercel project serves both halves from one domain: the
+React build as static files, and the FastAPI app in `api/` as a Python serverless function under
+`/api`.
 
 ## What's already set up in the repo
 

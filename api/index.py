@@ -42,7 +42,7 @@ def allowed_origins() -> list[str]:
 app = FastAPI(
     title="Promtier API",
     version="0.2.0",
-    description="Turns what the user wants into a clear English prompt. Backed by a mock LLM until the LLM step.",
+    description="Turns what the user wants into a clear English prompt (LLM_PROVIDER picks the mock or a real model).",
 )
 
 # CORS (Cross-Origin Resource Sharing): browsers block a page on one origin from reading
@@ -61,10 +61,10 @@ app.add_middleware(
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
-# Turn every error into the plan's {"error": {"code", "message"}} shape (see api/errors.py).
+# Turn every error into one {"error": {"code", "message"}} shape (see api/errors.py).
 register_error_handlers(app)
 
-# The three routes from the plan's API contract table, all under /api. They call the AI, so each
+# The three AI routes, all under /api. They call the AI, so each
 # is rate limited (api/ratelimit.py); /api/health below isn't.
 for module in (generate, next_question, translate):
     app.include_router(module.router, prefix="/api", tags=["prompt"], dependencies=[Depends(rate_limit)])

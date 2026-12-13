@@ -37,7 +37,7 @@ class Case:
 
 CASES = [
     Case(
-        "the user's report",
+        "reported mixed questions",
         "what is the number of prompts you generated so far for me here in promptier. does promptier also write "
         "responses or just helps with other llms. what is the codew to center a div",
         forbidden=("display: flex", "justify-content", "margin: 0 auto", "i don't have memory", "i can't track"),

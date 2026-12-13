@@ -1,6 +1,6 @@
 """One error shape for the whole API: {"error": {"code": ..., "message": ...}}.
 
-The plan's error table lists the codes. Code anywhere in the backend can `raise AppError(...)`,
+STATUS below lists the codes. Code anywhere in the backend can `raise AppError(...)`,
 and the exception handlers below turn it into that JSON. The frontend's ApiError class
 (frontend/src/api/client.ts) reads the same shape, so the UI can branch on `code`.
 
@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 
 log = logging.getLogger("promtier")
 
-# code -> HTTP status, from the plan's error table.
+# code -> HTTP status.
 STATUS = {
     "validation": 422,  # the request body broke a rule in schemas.py
     "payload_too_large": 413,  # the request body is bigger than MAX_BODY_BYTES (api/middleware.py)

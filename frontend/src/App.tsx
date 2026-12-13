@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import type { GenerateRequest, Mode } from './types.ts'
 import type { Example } from './content/examples.ts'
-import { generatePrompt } from './api/client.ts'
-import { describeError, type DescribedError } from './content/errors.ts'
 import { useModeParam } from './hooks/useModeParam.ts'
 import { DEFAULT_LANGUAGE } from './content/languages.ts'
 import { clearDraft, hybridDraftKey, MCQ_GOAL_DRAFT_KEY, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
 import { useRecentPrompts, type RecentPrompt } from './hooks/useRecentPrompts.ts'
+import { useGenerate } from './hooks/useGenerate.ts'
 import { useToast } from './components/toast/useToast.ts'
 import Header from './components/Header.tsx'
 import Footer from './components/Footer.tsx'
@@ -46,17 +45,14 @@ export default function App() {
   const [mode, setMode] = useModeParam()
   const toast = useToast()
   const recent = useRecentPrompts()
-  const [prompt, setPrompt] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-  // The last /generate failure (friendly copy from content/errors.ts). Its message is also shown
-  // next to the input, and the prompt panel offers Try again when it can help.
-  const [failure, setFailure] = useState<DescribedError | null>(null)
+  // The /generate call and the prompt panel's state. Only the latest request is shown.
+  const generation = useGenerate({
+    onSuccess: (request, prompt) => recent.add({ mode: request.mode, input: inputOf(request), prompt }),
+    // The failure's message is also shown next to the input; the toast makes sure it's noticed.
+    onError: (failure) => toast.error(`${failure.title}. ${failure.message}`),
+  })
+  const { prompt, loading, failure, lastRequest, fresh } = generation
   const error = failure?.message ?? null
-  // The request behind the prompt on screen, so Regenerate can send it again. null when the
-  // prompt came from the Recent list (only a snippet of its input is kept).
-  const [lastRequest, setLastRequest] = useState<GenerateRequest | null>(null)
-  // Whether the prompt on screen is fresh from the AI (shown streaming in) or reopened (shown at once).
-  const [fresh, setFresh] = useState(false)
   // Bumped on "Start over" or an example click to reset (remount) the mode's form.
   const [formKey, setFormKey] = useState(0)
   // Text an example card wants in a mode's input. Used once: switching tabs drops it, so coming
@@ -70,28 +66,10 @@ export default function App() {
   }
 
   // Resolves to true when the prompt is on screen, so a multi-step mode knows how it went.
-  async function handleSubmit(request: GenerateRequest): Promise<boolean> {
-    setLoading(true)
-    setFailure(null)
-    setPrompt(null)
-    setLastRequest(request)
+  function handleSubmit(request: GenerateRequest): Promise<boolean> {
     // On stacked layouts, bring the panel into view so the loading skeleton is seen.
     if (window.matchMedia(STACKED).matches) scrollToId('prompt')
-    try {
-      const res = await generatePrompt(request)
-      setPrompt(res.prompt)
-      setFresh(true)
-      recent.add({ mode: request.mode, input: inputOf(request), prompt: res.prompt })
-      return true
-    } catch (e) {
-      const described = describeError(e)
-      // Both: the inline error stays next to the input, the toast makes sure it's noticed.
-      setFailure(described)
-      toast.error(`${described.title}. ${described.message}`)
-      return false
-    } finally {
-      setLoading(false)
-    }
+    return generation.submit(request)
   }
 
   function regenerate() {
@@ -99,9 +77,7 @@ export default function App() {
   }
 
   function startOver() {
-    setPrompt(null)
-    setFailure(null)
-    setLastRequest(null)
+    generation.reset()
     setPrefill(null)
     DRAFT_KEYS[mode]?.forEach(clearDraft)
     setFormKey((k) => k + 1)
@@ -110,7 +86,7 @@ export default function App() {
 
   function pickExample(example: Example) {
     setMode(example.mode)
-    setFailure(null)
+    generation.clearFailure()
     // Each mode takes the example's text: the input, or the goal for Multiple choice.
     setPrefill(example.prefill ? { mode: example.mode, text: example.prefill } : null)
     setFormKey((k) => k + 1)
@@ -118,10 +94,7 @@ export default function App() {
   }
 
   function openRecent(item: RecentPrompt) {
-    setPrompt(item.prompt)
-    setFresh(false)
-    setFailure(null)
-    setLastRequest(null)
+    generation.show(item.prompt)
     scrollToId('prompt')
   }
 
