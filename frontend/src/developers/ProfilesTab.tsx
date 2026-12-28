@@ -19,13 +19,13 @@ interface ProfilesTabProps {
   onUseInPlayground: (profileId: string) => void
 }
 
-const INNKI_STARTER: ProfileCreate = {
-  name: 'InnKI App Refiner',
-  description: 'Refines short user requests into clear, context-aware instructions for an interactive AI canvas app.',
+const APP_REFINER_STARTER: ProfileCreate = {
+  name: 'App Prompt Refiner',
+  description: 'Refines rough user requests into clear, context-aware instructions for a downstream AI app.',
   guideline: [
     'Rewrite the user message into a single, clear instruction for the downstream app assistant.',
     'Preserve the user’s original language, intent, and tone without adding unrelated requirements.',
-    'Resolve short follow-ups (such as "make it shorter" or "move that button") using the recent conversation turns and runtime canvas context.',
+    'Resolve short follow-ups (such as "make it shorter" or "explain step 2") using the recent conversation turns and runtime app context.',
     'Keep the output concise, unambiguous, and directly executable.',
   ].join('\n'),
   outputMode: 'instruction',
@@ -90,8 +90,8 @@ export default function ProfilesTab({
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   function loadStarter() {
-    setForm(INNKI_STARTER)
-    setMaxContextInput(String(INNKI_STARTER.maxContextTokens))
+    setForm(APP_REFINER_STARTER)
+    setMaxContextInput(String(APP_REFINER_STARTER.maxContextTokens))
     setFormError(null)
   }
 
@@ -194,7 +194,7 @@ export default function ProfilesTab({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl leading-7">{editingId ? 'Edit profile' : 'Create profile'}</h2>
           <Button variant="secondary" onClick={loadStarter} className="px-3 text-sm">
-            Load InnKI-style starter
+            Load starter template
           </Button>
         </div>
 
@@ -203,7 +203,7 @@ export default function ProfilesTab({
             label="Profile name"
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            placeholder="e.g. InnKI App Refiner"
+            placeholder="e.g. App Prompt Refiner"
             maxLength={100}
             required
           />
@@ -324,7 +324,7 @@ export default function ProfilesTab({
           </div>
         ) : profiles.length === 0 ? (
           <p className="mt-4 text-sm text-fg-muted">
-            No profiles yet. Create one on the left or click &ldquo;Load InnKI-style starter&rdquo; to prefill a
+            No profiles yet. Create one on the left or click &ldquo;Load starter template&rdquo; to prefill a
             ready-to-test app refiner.
           </p>
         ) : (

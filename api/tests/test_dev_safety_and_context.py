@@ -18,7 +18,7 @@ def _profile(guideline: str, output_mode: str = "instruction", max_context_token
     return ProfileRecord(
         id="prof-1",
         owner_id="owner-1",
-        name="InnKI",
+        name="AppProfile",
         description="",
         guideline=guideline,
         output_mode=output_mode,  # type: ignore[arg-type]

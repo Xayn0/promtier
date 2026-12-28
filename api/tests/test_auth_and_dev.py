@@ -57,7 +57,7 @@ def test_profile_crud_and_cross_tenant_isolation(client):
         "/api/dev/profiles",
         headers=_bearer(alice),
         json={
-            "name": "InnKI Canvas",
+            "name": "App Refiner",
             "description": "Concise instruction rewriter",
             "guideline": "Rewrite terse canvas requests clearly without Role/Task headings.",
             "outputMode": "instruction",
@@ -81,10 +81,10 @@ def test_profile_crud_and_cross_tenant_isolation(client):
     patched = client.patch(
         f"/api/dev/profiles/{pid}",
         headers=_bearer(alice),
-        json={"name": "InnKI v1.5", "defaultTier": "balanced"},
+        json={"name": "App Refiner v2", "defaultTier": "balanced"},
     )
     assert patched.status_code == 200
-    assert patched.json()["name"] == "InnKI v1.5"
+    assert patched.json()["name"] == "App Refiner v2"
     assert patched.json()["defaultTier"] == "balanced"
 
 
@@ -110,7 +110,7 @@ def test_api_key_lifecycle_hash_only_rotate_and_profile_delete_revokes_pinned_ke
     created = client.post(
         "/api/dev/keys",
         headers=_bearer(alice),
-        json={"name": "InnKI Prod", "profileId": prof_id, "rateLimitPerMinute": 30},
+        json={"name": "Prod Key", "profileId": prof_id, "rateLimitPerMinute": 30},
     )
     assert created.status_code == 201
     key_data = created.json()

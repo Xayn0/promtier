@@ -4,14 +4,14 @@ from api.index import app
 from api.llm.provider import LLMProvider, Task
 
 
-def _provision_dev(client, email: str = "innki@example.com", rate_limit: int = 60):
+def _provision_dev(client, email: str = "dev@example.com", rate_limit: int = 60):
     session = client.post("/api/auth/signup", json={"email": email, "password": "strongpassword1"}).json()
     dev_headers = {"Authorization": f"Bearer {session['accessToken']}"}
     profile = client.post(
         "/api/dev/profiles",
         headers=dev_headers,
         json={
-            "name": "InnKI Canvas Prompt Refiner",
+            "name": "App Prompt Refiner",
             "guideline": "Rewrite vague canvas instructions into one concise user instruction.",
             "outputMode": "instruction",
             "languageMode": "preserve",
@@ -20,7 +20,7 @@ def _provision_dev(client, email: str = "innki@example.com", rate_limit: int = 6
     key = client.post(
         "/api/dev/keys",
         headers=dev_headers,
-        json={"name": "InnKI Backend", "profileId": profile["id"], "rateLimitPerMinute": rate_limit},
+        json={"name": "Backend Key", "profileId": profile["id"], "rateLimitPerMinute": rate_limit},
     ).json()
     return dev_headers, profile, key["apiKey"]
 
@@ -41,7 +41,7 @@ def test_v1_multiturn_rewrite_append_and_lifecycle(client):
         headers={"X-API-Key": api_key},
         json={
             "prompt": "solve the linear sys",
-            "externalId": "innki-chat-42",
+            "externalId": "chat-42",
             "context": {"mode": "agent", "answerStyle": "handwriting", "hasColoredInk": True},
         },
     )
@@ -49,7 +49,7 @@ def test_v1_multiturn_rewrite_append_and_lifecycle(client):
     d1 = t1.json()
     conv_id = d1["conversationId"]
     assert conv_id
-    assert d1["externalId"] == "innki-chat-42"
+    assert d1["externalId"] == "chat-42"
     assert d1["turnCount"] == 1
     assert d1["messageCount"] == 1
     assert d1["requestId"].startswith("req_")
@@ -74,7 +74,7 @@ def test_v1_multiturn_rewrite_append_and_lifecycle(client):
         "/api/v1/rewrite",
         headers=headers,
         json={
-            "externalId": "innki-chat-42",
+            "externalId": "chat-42",
             "prompt": "explain the steps",
             "context": {"mode": "ask"},
         },
@@ -108,7 +108,7 @@ def test_v1_multiturn_rewrite_append_and_lifecycle(client):
     assert detail["messageCount"] == 0 and detail["messages"] == []
 
     # Delete by external ID removes the thread completely.
-    del_res = client.delete("/api/v1/conversations/by-external/innki-chat-42", headers=headers)
+    del_res = client.delete("/api/v1/conversations/by-external/chat-42", headers=headers)
     assert del_res.status_code == 200
     assert del_res.json()["deleted"] is True
     assert client.get(f"/api/v1/conversations/{conv_id}", headers=headers).status_code == 404

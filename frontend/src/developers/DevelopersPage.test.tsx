@@ -282,20 +282,20 @@ describe('Developer Console', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Create account' }))
     expect(screen.getByRole('heading', { name: 'Create a developer account' })).toBeInTheDocument()
 
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'builder@innki.app' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'builder@example.com' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'supersecret123' } })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     })
 
     // Signed-in console renders email + live apiBaseUrl from /api/health.
-    expect(await screen.findByText('Signed in as builder@innki.app')).toBeInTheDocument()
+    expect(await screen.findByText('Signed in as builder@example.com')).toBeInTheDocument()
     expect(screen.getByText('https://api.promtier.test')).toBeInTheDocument()
     expect(await violations()).toEqual([])
 
-    // Profiles tab: Load InnKI-style starter and create profile.
-    fireEvent.click(screen.getByRole('button', { name: 'Load InnKI-style starter' }))
-    expect(screen.getByLabelText('Profile name')).toHaveValue('InnKI App Refiner')
+    // Profiles tab: Load starter template and create profile.
+    fireEvent.click(screen.getByRole('button', { name: 'Load starter template' }))
+    expect(screen.getByLabelText('Profile name')).toHaveValue('App Prompt Refiner')
     expect(screen.getByLabelText('Output mode')).toHaveValue('instruction')
     expect(screen.getByLabelText('Language mode')).toHaveValue('preserve')
     expect(screen.getByLabelText('Default tier')).toHaveValue('balanced')
@@ -303,12 +303,12 @@ describe('Developer Console', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create profile' }))
     })
-    expect(await screen.findByRole('heading', { name: 'InnKI App Refiner' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'App Prompt Refiner' })).toBeInTheDocument()
     expect(screen.getByText('prof_1')).toBeInTheDocument()
 
     // API keys tab: create key -> one-time paper reveal -> rotate -> revoke.
     fireEvent.click(screen.getByRole('tab', { name: 'API keys' }))
-    fireEvent.change(screen.getByLabelText('Key name'), { target: { value: 'InnKI Prod' } })
+    fireEvent.change(screen.getByLabelText('Key name'), { target: { value: 'Backend Prod' } })
     fireEvent.change(screen.getByLabelText('Pinned profile (optional)'), { target: { value: 'prof_1' } })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create API key' }))
@@ -389,7 +389,7 @@ describe('Developer Console', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))
     })
     await waitFor(() => {
-      expect(screen.queryByRole('heading', { name: 'InnKI App Refiner' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'App Prompt Refiner' })).not.toBeInTheDocument()
     })
   })
 

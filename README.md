@@ -37,14 +37,14 @@
 
 ## Developer API Integration Guide (v1)
 
-Everything an external backend (such as InnKI's FastAPI service) needs to integrate with Promtier v1 is documented below and exposed via `/openapi.json`. All JSON keys are **camelCase**.
+Everything an external backend needs to integrate with Promtier v1 is documented below and exposed via `/openapi.json`. All JSON keys are **camelCase**.
 
 ### 1. Onboarding in the Developer Console
 
 Regular users of Promtier's web UI **never** need an account. Developers who want custom guidelines and programmatic API access:
 
 1. Open **`https://promtier.vercel.app/developers`** and click **Create account** (email + password, minimum 8 characters) or **Sign in**.
-2. Go to the **Profiles** tab and create a rewriting guideline profile (for example, `InnKI Canvas Prompt Refiner`):
+2. Go to the **Profiles** tab and create a rewriting guideline profile (for example, `App Prompt Refiner`):
    - **`guideline`** (1–32,000 chars): Your trusted rules defining how Promtier should rewrite rough end-user requests.
    - **`outputMode`**:
      - `"instruction"` *(recommended for app-to-app integration)*: Returns a clean, concise user instruction ready to forward straight to your downstream model. Does **not** force `Role:` / `Context:` / `Constraints:` / `Output Format:` headings, and does **not** reject short utterances such as `"hello"`.
@@ -109,7 +109,7 @@ Regular users of Promtier's web UI **never** need an account. Developers who wan
   "prompt": "explain the steps",
   "profileId": "optional-uuid (required only for unpinned keys with >1 profile)",
   "conversationId": null,
-  "externalId": "innki-chat-42",
+  "externalId": "chat-42",
   "context": {
     "mode": "ask",
     "answerStyle": "handwriting",
@@ -150,7 +150,7 @@ Optional fields also accepted on `POST /api/v1/rewrite` (for starting a thread m
 {
   "rewrittenPrompt": "Explain the Gaussian elimination steps used to solve the 3x3 linear system (x = 2, y = -1, z = 4) that were written on the canvas, in a clear step-by-step manner.",
   "conversationId": "9f6b1c8e-...",
-  "externalId": "innki-chat-42",
+  "externalId": "chat-42",
   "profileId": "66018301-...",
   "turnCount": 2,
   "messageCount": 3,
@@ -207,7 +207,7 @@ Returns an array of `ConversationSummaryOut`:
   {
     "id": "9f6b1c8e-...",
     "profileId": "66018301-...",
-    "externalId": "innki-chat-42",
+    "externalId": "chat-42",
     "title": "solve the linear sys",
     "turnCount": 2,
     "messageCount": 4,
@@ -230,7 +230,7 @@ Returns `ConversationDetailOut` (`ConversationSummaryOut` fields plus `summary` 
 {
   "id": "9f6b1c8e-...",
   "profileId": "66018301-...",
-  "externalId": "innki-chat-42",
+  "externalId": "chat-42",
   "title": "solve the linear sys",
   "turnCount": 1,
   "messageCount": 2,
@@ -347,7 +347,7 @@ Returns non-sensitive profile metadata accessible to the key (`guideline` is **n
 [
   {
     "id": "66018301-...",
-    "name": "InnKI Canvas Prompt Refiner",
+    "name": "App Prompt Refiner",
     "description": "Concise instruction rewriter",
     "outputMode": "instruction",
     "languageMode": "preserve",
@@ -430,16 +430,16 @@ Schema validation errors (`422`) also include `"details": [{ "field": "...", "me
 | `504` | *(platform)* | Vercel's 30 s gateway timeout (non-Promtier body) if a call outlived the platform ceiling. Fall back to raw prompt. |
 
 **Rate limits (sliding 60-second window):**
-- **Developer API (`/api/v1/*`):** Tracked **per API key** (default `60 req/min`, configurable per key in `/developers` up to `10,000 req/min`), completely separate from the anonymous UI per-IP bucket — ideal for hosted server-to-server callers such as InnKI on Railway.
+- **Developer API (`/api/v1/*`):** Tracked **per API key** (default `60 req/min`, configurable per key in `/developers` up to `10,000 req/min`), completely separate from the anonymous UI per-IP bucket — ideal for hosted server-to-server callers.
 - **Anonymous UI AI routes (`/api/generate`, `/api/next-question`, `/api/translate`):** `20 req/min` per IP (`RATE_LIMIT_PER_MINUTE`).
 - **Auth signup/signin (`/api/auth/signup`, `/api/auth/signin`):** `10 req/min` per IP (`AUTH_RATE_LIMIT_PER_MINUTE`).
 
 > **Serverless note:** In-memory sliding-window counters run per process/instance. For strict global enforcement across serverless instances, place a shared store (e.g., Upstash Redis) in front or run the included `Dockerfile` as a single-worker service on Railway.
 
-**Timeout & fallback advice for InnKI:**
-- Set an HTTP client timeout slightly above your `timeoutSeconds` (e.g., `timeoutSeconds: 15`, `httpx.Timeout(18.0)` on InnKI's backend).
+**Timeout & fallback advice:**
+- Set an HTTP client timeout slightly above your `timeoutSeconds` (e.g., `timeoutSeconds: 15`, `httpx.Timeout(18.0)` on your backend).
 - Vercel enforces a 30 s max function duration, and Promtier enforces a shared remaining deadline across the whole provider chain and retry pass (`LLM_TIMEOUT_SECONDS=25` default).
-- On any `429`, `5xx`, or timeout, InnKI can silently fall back to forwarding the user's original prompt so the user's turn never breaks.
+- On any `429`, `5xx`, or timeout, your app can silently fall back to forwarding the user's original prompt so the user's turn never breaks.
 
 ### 9. Working Multi-Turn Examples (`curl` & Python `httpx`)
 
@@ -454,12 +454,12 @@ curl -sS -X POST "$PROMTIER_URL/api/v1/rewrite" \
   -H "Authorization: Bearer $PROMTIER_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "externalId": "innki-session-123",
+    "externalId": "session-123",
     "prompt": "solve the linear sys",
     "context": { "mode": "agent", "answerStyle": "handwriting", "hasColoredInk": true }
   }'
 
-# Record what InnKI's model replied and drew on the canvas
+# Record what your downstream model replied and did
 CONV_ID="<conversationId from Turn 1>"
 curl -sS -X POST "$PROMTIER_URL/api/v1/conversations/$CONV_ID/messages" \
   -H "Authorization: Bearer $PROMTIER_API_KEY" \
@@ -475,15 +475,15 @@ curl -sS -X POST "$PROMTIER_URL/api/v1/rewrite" \
   -H "Authorization: Bearer $PROMTIER_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "externalId": "innki-session-123",
+    "externalId": "session-123",
     "prompt": "explain the steps",
     "context": { "mode": "ask" }
   }'
 
 # Reset or delete the conversation when the user clears/deletes the chat
-curl -sS -X DELETE "$PROMTIER_URL/api/v1/conversations/by-external/innki-session-123?resetOnly=true" \
+curl -sS -X DELETE "$PROMTIER_URL/api/v1/conversations/by-external/session-123?resetOnly=true" \
   -H "Authorization: Bearer $PROMTIER_API_KEY"
-curl -sS -X DELETE "$PROMTIER_URL/api/v1/conversations/by-external/innki-session-123" \
+curl -sS -X DELETE "$PROMTIER_URL/api/v1/conversations/by-external/session-123" \
   -H "Authorization: Bearer $PROMTIER_API_KEY"
 ```
 
@@ -533,7 +533,7 @@ def rewrite_or_fallback(
 
 # Turn 1 (or mid-chat opt-in on Turn 3 using seed_history)
 refined, conv_id = rewrite_or_fallback(
-    external_id="innki-doc-42",
+    external_id="doc-42",
     raw_prompt="make step 2 bigger",
     context={"mode": "agent", "scope": "visible", "answerStyle": "handwriting"},
     seed_history=[
@@ -546,7 +546,7 @@ refined, conv_id = rewrite_or_fallback(
     ],
 )
 
-# Later, after InnKI's model answers, append the outcome explicitly (or pass previous_assistant_reply next turn):
+# Later, after your downstream model answers, append the outcome explicitly (or pass previous_assistant_reply next turn):
 if conv_id:
     with httpx.Client(timeout=10.0) as client:
         client.post(
@@ -590,7 +590,7 @@ Anonymous browser prompts are stored only in `localStorage` (last 10) — the se
 ```mermaid
 flowchart LR
     UI["React SPA<br/>/ (anonymous) & /developers"] --> MW
-    APP["External App Backend<br/>(e.g. InnKI on Railway)"] -- "Authorization: Bearer pmt_live_...<br/>POST /api/v1/rewrite" --> MW
+    APP["External App Backend"] -- "Authorization: Bearer pmt_live_...<br/>POST /api/v1/rewrite" --> MW
 
     subgraph Vercel["Vercel: https://promtier.vercel.app"]
         STATIC["Static Build (frontend/dist)"]
