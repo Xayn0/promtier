@@ -6,7 +6,14 @@ import pytest
 def test_health(client):
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json() == {"status": "ok", "provider": "mock", "model": None}
+    assert res.json() == {
+        "status": "ok",
+        "version": "2.0.0",
+        "storage": "memory",
+        "auth": "local",
+        "provider": "mock",
+        "model": None,
+    }
 
 
 def test_health_names_the_real_provider_but_never_the_key(client, monkeypatch):
@@ -14,7 +21,14 @@ def test_health_names_the_real_provider_but_never_the_key(client, monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "vendor/model:free")
     monkeypatch.setenv("LLM_API_KEY", "sk-or-v1-secret")
     res = client.get("/api/health")
-    assert res.json() == {"status": "ok", "provider": "openrouter", "model": "vendor/model:free"}
+    assert res.json() == {
+        "status": "ok",
+        "version": "2.0.0",
+        "storage": "memory",
+        "auth": "local",
+        "provider": "openrouter",
+        "model": "vendor/model:free",
+    }
     assert "secret" not in res.text
 
 

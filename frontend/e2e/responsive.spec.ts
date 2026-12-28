@@ -39,11 +39,13 @@ async function fakeApi(page: Page) {
     async (route) => {
       const path = new URL(route.request().url()).pathname
       const body =
-        path === '/api/next-question'
-          ? { done: false, question: QUESTION }
-          : path === '/api/translate'
-            ? { english: 'Help me plan a surprise party for my sister.' }
-            : { prompt: PROMPT }
+        path === '/api/health'
+          ? { status: 'ok', version: '2.0.0', apiBaseUrl: 'https://api.promtier.example' }
+          : path === '/api/next-question'
+            ? { done: false, question: QUESTION }
+            : path === '/api/translate'
+              ? { english: 'Help me plan a surprise party for my sister.' }
+              : { prompt: PROMPT }
       await route.fulfill({ json: body })
     },
   )
@@ -77,6 +79,10 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
     await page.getByLabel('Describe what you want the AI to do').fill('An email to my landlord')
     await page.getByRole('button', { name: 'Generate prompt' }).click()
     await page.getByRole('region', { name: 'Generated prompt' }).waitFor()
+  },
+  developers: async (page) => {
+    await page.goto('/developers')
+    await page.getByRole('heading', { name: 'Developer Console' }).waitFor()
   },
 }
 

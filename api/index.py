@@ -1,8 +1,8 @@
-"""The FastAPI app: wires the routers, error handlers, middleware and CORS together.
+"""The FastAPI app (Promtier 2.0): anonymous UI routes + authenticated stateful Developer API.
 
-Vercel serves it as a Python function; locally run (from the repo root):
-uvicorn api.index:app --reload --port 8000
-Then the interactive API docs are at http://localhost:8000/docs.
+Locally run from the repo root:
+    uvicorn api.index:app --reload --port 8000
+Interactive OpenAPI docs: http://localhost:8000/docs
 """
 
 import os
@@ -12,66 +12,72 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.auth import get_auth_provider
 from api.errors import register_error_handlers
 from api.llm import describe_provider
 from api.middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from api.ratelimit import rate_limit
-from api.routes import generate, next_question, translate
+from api.routes import auth, dev_console, generate, next_question, translate, v1
+from api.storage import get_store
 
-# Read .env (if there is one) into environment variables, e.g. LLM_PROVIDER. The path is the repo
-# root, worked out from this file's location, so it's found whatever folder uvicorn starts in.
-# Variables already set in the environment win (that's how Vercel's settings take effect).
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(ENV_FILE)
 
-# The local Vite dev server, under both names a browser may use for it.
 DEFAULT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 def allowed_origins() -> list[str]:
-    """The origins allowed to call the API from a browser, from ALLOWED_ORIGINS (comma-separated).
-
-    On Vercel the frontend and the API share one origin (same domain), and same-origin requests
-    don't need CORS at all, so in production this is just the deployed URL(s) as a safety net.
-    Never "*": that would let any website call the API from its visitors' browsers.
-    """
     raw = os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS)
     return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
 app = FastAPI(
     title="Promtier API",
-    version="0.2.0",
-    description="Turns what the user wants into a clear English prompt (LLM_PROVIDER picks the mock or a real model).",
+    version="2.0.0",
+    description=(
+        "Dual-use prompt engineering platform: anonymous prompt refinement for the web UI "
+        "(`/api/generate`, `/api/next-question`, `/api/translate`) and authenticated stateful "
+        "multi-turn prompt rewriting for applications (`/api/v1/*`)."
+    ),
 )
 
-# CORS (Cross-Origin Resource Sharing): browsers block a page on one origin from reading
-# responses from another unless the server says it's allowed. For a JSON POST the browser
-# first sends a "preflight" OPTIONS request asking permission; CORSMiddleware answers it, and adds
-# Access-Control-Allow-Origin to real responses, but only for the origins listed. The Vite dev
-# server proxies /api (same origin), so this matters for direct calls and for other origins.
+# Middleware execution order (outside-in) is REVERSE of add_middleware order:
+#   SecurityHeadersMiddleware -> CORSMiddleware -> BodySizeLimitMiddleware -> routes
+# Keeping CORSMiddleware outside BodySizeLimitMiddleware ensures 413 responses carry CORS headers.
+app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
+    expose_headers=["X-Request-Id", "Retry-After"],
 )
-# Middleware runs outside-in in reverse order of adding: the last one added sees the request
-# first. So: security headers on everything, then the size cap, then CORS, then the routes.
-app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
-# Turn every error into one {"error": {"code", "message"}} shape (see api/errors.py).
 register_error_handlers(app)
 
-# The three AI routes, all under /api. They call the AI, so each
-# is rate limited (api/ratelimit.py); /api/health below isn't.
+# Anonymous UI routes (no sign-in required; per-IP rate limited).
 for module in (generate, next_question, translate):
-    app.include_router(module.router, prefix="/api", tags=["prompt"], dependencies=[Depends(rate_limit)])
+    app.include_router(module.router, prefix="/api", tags=["Public UI"], dependencies=[Depends(rate_limit)])
+
+# Developer account authentication, console CRUD, and stateful Developer API v1.
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
+app.include_router(dev_console.router, prefix="/api/dev", tags=["Developer Console"])
+app.include_router(v1.router, prefix="/api/v1", tags=["Developer API v1"])
 
 
-@app.get("/api/health", tags=["meta"])
+@app.get("/api/health", tags=["Meta"])
 def health():
-    # Which AI the server is using, so "is it the mock or the real model?" is one click to answer
-    # (http://localhost:8000/api/health). Only names, never the key.
-    return {"status": "ok", **describe_provider()}
+    store = get_store()
+    auth_provider = get_auth_provider()
+    payload: dict = {
+        "status": "ok",
+        "version": "2.0.0",
+        "storage": store.kind,
+        "auth": auth_provider.kind,
+        **describe_provider(),
+    }
+    public_url = os.getenv("PUBLIC_API_BASE_URL", "").strip().rstrip("/")
+    if public_url:
+        payload["apiBaseUrl"] = public_url
+    return payload

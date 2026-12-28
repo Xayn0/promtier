@@ -32,7 +32,10 @@ def test_bad_json_from_the_model_is_upstream(client):
 
     res = client.post("/api/next-question", json={"mode": "mcq", "goal": "Help me"})
     assert res.status_code == 502
-    assert res.json()["error"] == {"code": "upstream", "message": "The AI returned an invalid question"}
+    err = res.json()["error"]
+    assert err["code"] == "upstream"
+    assert err["message"] == "The AI returned an invalid question"
+    assert err["requestId"].startswith("req_")
 
 
 def test_malformed_json_points_at_the_body(client):

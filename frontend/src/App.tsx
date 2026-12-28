@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { GenerateRequest, Mode } from './types.ts'
 import type { Example } from './content/examples.ts'
 import { useModeParam } from './hooks/useModeParam.ts'
+import { useRouteView } from './hooks/useRouteView.ts'
 import { DEFAULT_LANGUAGE } from './content/languages.ts'
 import { clearDraft, hybridDraftKey, MCQ_GOAL_DRAFT_KEY, nativeDraftKey, TEXT_DRAFT_KEY } from './hooks/useDraft.ts'
 import { useRecentPrompts, type RecentPrompt } from './hooks/useRecentPrompts.ts'
@@ -14,6 +15,7 @@ import Examples from './components/Examples.tsx'
 import ModePicker, { MODE_ID_PREFIX } from './components/ModePicker.tsx'
 import ResultView from './components/ResultView.tsx'
 import RecentPrompts from './components/RecentPrompts.tsx'
+import DevelopersPage from './developers/DevelopersPage.tsx'
 import TextMode from './modes/TextMode.tsx'
 import McqMode from './modes/McqMode.tsx'
 import NativeLanguageMode from './modes/NativeLanguageMode.tsx'
@@ -40,7 +42,7 @@ function inputOf(request: GenerateRequest): string {
   return request.text ?? request.goal ?? ''
 }
 
-export default function App() {
+function PromptAppMain() {
   // Like useState, but the mode also lives in the URL as ?mode=... (see hooks/useModeParam.ts).
   const [mode, setMode] = useModeParam()
   const toast = useToast()
@@ -99,6 +101,81 @@ export default function App() {
   }
 
   return (
+    <main
+      id="main"
+      tabIndex={-1}
+      className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-8 focus:outline-none sm:gap-20 sm:px-6 sm:py-12"
+    >
+      <div className="flex flex-col gap-6 sm:gap-8">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-[30px] leading-9 sm:text-[44px] sm:leading-[50px]">What do you want the AI to do?</h1>
+          <p className="max-w-2xl text-fg-muted">
+            Tell Promtier what you want, your way, and get back a clear, well-structured English prompt for any AI
+            model.
+          </p>
+        </div>
+
+        {/* Phones: form, prompt, Recent, stacked in that order. From lg: form and Recent on the
+            left, the prompt panel on the right spanning both rows. */}
+        <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
+          <div id="modes" className="flex min-w-0 flex-col gap-4">
+            <ModePicker mode={mode} onChange={changeMode} />
+            <div role="tabpanel" id={`${MODE_ID_PREFIX}-panel`} aria-labelledby={`${MODE_ID_PREFIX}-tab-${mode}`}>
+              {mode === 'text' && (
+                <TextMode
+                  key={formKey}
+                  initialText={initialText}
+                  onSubmit={handleSubmit}
+                  loading={loading}
+                  error={error}
+                />
+              )}
+              {mode === 'mcq' && (
+                <McqMode key={formKey} initialText={initialText} onSubmit={handleSubmit} error={error} />
+              )}
+              {mode === 'native' && (
+                <NativeLanguageMode
+                  key={formKey}
+                  initialText={initialText}
+                  onSubmit={handleSubmit}
+                  loading={loading}
+                  error={error}
+                />
+              )}
+              {mode === 'hybrid' && (
+                <HybridMode key={formKey} initialText={initialText} onSubmit={handleSubmit} error={error} />
+              )}
+            </div>
+          </div>
+
+          <div className="min-w-0 lg:sticky lg:top-20 lg:row-span-2">
+            <ResultView
+              prompt={prompt}
+              loading={loading}
+              onStartOver={startOver}
+              onRegenerate={lastRequest ? regenerate : undefined}
+              failure={failure}
+              onRetry={failure?.retry && lastRequest ? regenerate : undefined}
+              reveal={fresh}
+            />
+          </div>
+
+          <div className="min-w-0 lg:col-start-1">
+            <RecentPrompts items={recent.items} onOpen={openRecent} onClear={recent.clear} />
+          </div>
+        </div>
+      </div>
+
+      <HowItWorks />
+      <Examples onPick={pickExample} />
+    </main>
+  )
+}
+
+export default function App() {
+  const [view, navigate] = useRouteView()
+
+  return (
     <div className="flex min-h-dvh flex-col">
       {/* A skip link: the first thing Tab reaches. It's invisible until focused, then jumps
           keyboard and screen-reader users past the header straight to the content. */}
@@ -108,77 +185,9 @@ export default function App() {
       >
         Skip to main content
       </a>
-      <Header />
+      <Header view={view} onNavigate={navigate} />
 
-      {/* tabIndex={-1} lets the skip link move focus here (main isn't focusable otherwise). */}
-      <main
-        id="main"
-        tabIndex={-1}
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-14 px-4 py-8 focus:outline-none sm:gap-20 sm:px-6 sm:py-12"
-      >
-        <div className="flex flex-col gap-6 sm:gap-8">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-[30px] leading-9 sm:text-[44px] sm:leading-[50px]">What do you want the AI to do?</h1>
-            <p className="max-w-2xl text-fg-muted">
-              Tell Promtier what you want, your way, and get back a clear, well-structured English prompt for any AI
-              model.
-            </p>
-          </div>
-
-          {/* Phones: form, prompt, Recent, stacked in that order. From lg: form and Recent on the
-              left, the prompt panel on the right spanning both rows. */}
-          <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
-            <div id="modes" className="flex min-w-0 flex-col gap-4">
-              <ModePicker mode={mode} onChange={changeMode} />
-              <div role="tabpanel" id={`${MODE_ID_PREFIX}-panel`} aria-labelledby={`${MODE_ID_PREFIX}-tab-${mode}`}>
-                {mode === 'text' && (
-                  <TextMode
-                    key={formKey}
-                    initialText={initialText}
-                    onSubmit={handleSubmit}
-                    loading={loading}
-                    error={error}
-                  />
-                )}
-                {mode === 'mcq' && (
-                  <McqMode key={formKey} initialText={initialText} onSubmit={handleSubmit} error={error} />
-                )}
-                {mode === 'native' && (
-                  <NativeLanguageMode
-                    key={formKey}
-                    initialText={initialText}
-                    onSubmit={handleSubmit}
-                    loading={loading}
-                    error={error}
-                  />
-                )}
-                {mode === 'hybrid' && (
-                  <HybridMode key={formKey} initialText={initialText} onSubmit={handleSubmit} error={error} />
-                )}
-              </div>
-            </div>
-
-            <div className="min-w-0 lg:sticky lg:top-20 lg:row-span-2">
-              <ResultView
-                prompt={prompt}
-                loading={loading}
-                onStartOver={startOver}
-                onRegenerate={lastRequest ? regenerate : undefined}
-                failure={failure}
-                onRetry={failure?.retry && lastRequest ? regenerate : undefined}
-                reveal={fresh}
-              />
-            </div>
-
-            <div className="min-w-0 lg:col-start-1">
-              <RecentPrompts items={recent.items} onOpen={openRecent} onClear={recent.clear} />
-            </div>
-          </div>
-        </div>
-
-        <HowItWorks />
-        <Examples onPick={pickExample} />
-      </main>
+      {view === 'developers' ? <DevelopersPage onBack={() => navigate('app')} /> : <PromptAppMain />}
 
       <Footer />
     </div>

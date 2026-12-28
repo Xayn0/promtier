@@ -113,12 +113,20 @@ implementing `LLMProvider` with Anthropic's SDK, select it in `get_provider()` w
 `LLM_PROVIDER=claude`, and put an Anthropic API key from console.anthropic.com in `LLM_API_KEY`.
 The Anthropic API is billed separately from a claude.ai subscription.
 
+## Developer API tiers & context windows (Promtier 2.0)
+
+In addition to `LLM_CHAIN`, Developer API profiles choose a default quality tier (`fast`, `balanced`, `quality`) and callers can override it per request with `"tier"`:
+
+- `LLM_CHAIN_FAST`, `LLM_CHAIN_BALANCED`, `LLM_CHAIN_QUALITY`: optional comma-separated `provider:model` lists. Any unset tier falls back to `LLM_CHAIN`.
+- **Token-aware routing:** `ChainProvider` skips providers whose `max_input_tokens` is smaller than the estimated request size (unless all providers are smaller, in which case it tries the largest). Groq free tier defaults to a conservative `6000` input-token cap (`GROQ_MAX_INPUT_TOKENS`) so large multi-turn conversations automatically route to OpenRouter. HTTP `413` from an upstream provider also falls through to the next provider.
+- **Context-window sizing (100K–1M+):** Override per-model windows with `MODEL_CONTEXT_WINDOWS`, e.g.:
+  `MODEL_CONTEXT_WINDOWS=openrouter:google/gemini-2.5-flash=1000000,openrouter:nvidia/nemotron-3.5-super-vl:free=128000`
+- **Model-aware Groq parameters:** `reasoning_effort` and `include_reasoning` are injected only on Groq reasoning models (`gpt-oss`, `qwen3`, `deepseek-r1`) so non-reasoning models do not reject requests with HTTP `400`.
+- **Tasks added in v2:** `developer_rewrite` (`temperature=0.25`, `max_tokens=1500`) and `summarize` (`temperature=0.1`, `max_tokens=800`).
+
 ## The prompts
 
-`api/prompts/generate.md`, `next_question.md` and `translate.md`. Each starts with an
-`<!-- ... -->` note for editors that the loader strips before sending. The engine
-(`api/engine.py`) is the only code that calls the model; it validates every question against
-`api/schemas.py` and asks once more if the JSON is invalid.
+`api/prompts/generate.md`, `next_question.md`, `translate.md`, `developer_rewrite.md`, and `summarize.md`. Each starts with an `<!-- ... -->` note for editors that the loader strips before sending. The engine (`api/engine.py`) is the only code that calls the model; it enforces a shared deadline across retry/rewrite calls.
 
 ## Keeping it a prompt writer (never an answerer)
 

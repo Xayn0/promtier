@@ -1,41 +1,42 @@
-"""Shared setup for the backend tests (Phase 2 of the plan: tests ship with every phase).
-
-pytest loads conftest.py automatically before any test file in this folder. The functions
-marked @pytest.fixture are fixtures: reusable setup that a test asks for just by naming it as
-an argument. `def test_x(client):` makes pytest call the `client` fixture below and pass its
-result in. Code after `yield` runs once the test is finished, so it's the cleanup step.
-
-Run the tests from the repo root: pytest (with the api venv active).
-"""
+"""Shared setup for the backend tests, isolated from live Supabase and real LLMs."""
 
 import pytest
 from fastapi.testclient import TestClient
 
+from api.auth import get_auth_provider
 from api.index import app
-from api.llm import get_provider, mock
-from api.ratelimit import NoRateLimit, get_rate_limiter
+from api.llm import clear_provider_caches, mock
+from api.ratelimit import (
+    NoRateLimit,
+    get_auth_rate_limiter,
+    get_keyed_rate_limiter,
+    get_rate_limiter,
+)
+from api.storage import get_store
+
+
+def _clear_all_caches() -> None:
+    clear_provider_caches()
+    get_store.cache_clear()
+    get_auth_provider.cache_clear()
+    get_rate_limiter.cache_clear()
+    get_auth_rate_limiter.cache_clear()
+    get_keyed_rate_limiter.cache_clear()
 
 
 @pytest.fixture
 def client(monkeypatch: pytest.MonkeyPatch):
-    """A TestClient for the real app, backed by the mock LLM with its delay turned off.
-
-    TestClient sends requests straight to the app in-process (no server, no network), and
-    returns ordinary responses: client.post("/api/generate", json={...}).status_code.
-
-    monkeypatch is a fixture pytest provides: anything it changes (env vars, module
-    attributes) is put back automatically after the test.
-    """
+    """TestClient backed by MockProvider, MemoryStore, and LocalAuthProvider."""
     monkeypatch.setenv("LLM_PROVIDER", "mock")
-    # The mock waits 400 ms per call to feel like a real API; tests don't need that.
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    monkeypatch.delenv("PUBLIC_API_BASE_URL", raising=False)
     monkeypatch.setattr(mock, "DELAY_SECONDS", 0)
-    # get_provider is @cache'd (see api/llm/__init__.py), so a provider picked in one test
-    # would leak into the next. Clear it before and after.
-    get_provider.cache_clear()
-    # Most tests send many requests in a row; the rate limit has its own tests (test_ratelimit.py),
-    # which put a real limiter back with app.dependency_overrides.
+    _clear_all_caches()
     app.dependency_overrides[get_rate_limiter] = NoRateLimit
+    app.dependency_overrides[get_auth_rate_limiter] = NoRateLimit
     with TestClient(app) as test_client:
         yield test_client
-    get_provider.cache_clear()
+    _clear_all_caches()
     app.dependency_overrides.clear()

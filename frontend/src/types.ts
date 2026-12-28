@@ -91,3 +91,168 @@ export interface ApiErrorBody {
     details?: { field: string; message: string }[]
   }
 }
+
+// ---------------------------------------------------------------------------
+// Promtier 2.0 Developer Console & Auth contracts (/api/health, /api/auth/*, /api/dev/*)
+// ---------------------------------------------------------------------------
+
+export const OUTPUT_MODES = ['instruction', 'structured_prompt'] as const
+export type OutputMode = (typeof OUTPUT_MODES)[number]
+
+export const LANGUAGE_MODES = ['preserve', 'english', 'guideline'] as const
+export type LanguageMode = (typeof LANGUAGE_MODES)[number]
+
+export const QUALITY_TIERS = ['fast', 'balanced', 'quality'] as const
+export type QualityTier = (typeof QUALITY_TIERS)[number]
+
+export type MessageRole = 'user' | 'assistant'
+
+export interface HealthResponse {
+  status: string
+  version?: string
+  storage?: string
+  auth?: string
+  provider?: string
+  model?: string
+  apiBaseUrl?: string
+}
+
+export interface AuthCredentials {
+  email: string
+  password: string
+}
+
+export interface AuthUser {
+  id: string
+  email: string
+}
+
+export interface AuthSession {
+  accessToken: string
+  refreshToken: string
+  expiresIn: number
+  user: AuthUser
+}
+
+export interface ProfileCreate {
+  name: string
+  description: string
+  guideline: string
+  outputMode: OutputMode
+  languageMode: LanguageMode
+  defaultTier: QualityTier
+  maxContextTokens: number
+}
+
+export type ProfileUpdate = Partial<ProfileCreate>
+
+export interface Profile extends ProfileCreate {
+  id: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ApiKeyCreate {
+  name: string
+  profileId: string | null
+  rateLimitPerMinute: number
+}
+
+export interface ApiKey {
+  id: string
+  name: string
+  profileId: string | null
+  keyPrefix: string
+  rateLimitPerMinute: number
+  lastUsedAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface ApiKeySecret extends ApiKey {
+  apiKey: string
+}
+
+export interface ConversationMessage {
+  id: string
+  seq: number
+  role: MessageRole
+  content: string
+  rewrittenContent?: string | null
+  context?: Record<string, unknown> | null
+  metadata?: Record<string, unknown> | null
+  tokenEst: number
+  createdAt: string
+}
+
+export interface ConversationSummary {
+  id: string
+  profileId: string
+  externalId?: string | null
+  title?: string | null
+  turnCount: number
+  messageCount: number
+  totalTokensEst: number
+  summaryThroughSeq: number
+  hasSummary: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  summary?: string | null
+  messages: ConversationMessage[]
+}
+
+export interface DeleteConversationResponse {
+  conversationId: string
+  deleted: boolean
+  reset: boolean
+}
+
+export interface PlaygroundRewriteRequest {
+  prompt: string
+  profileId?: string | null
+  conversationId?: string | null
+  context?: Record<string, unknown> | null
+  tier?: QualityTier | null
+  persist?: boolean
+}
+
+export interface UsageMeta {
+  promptTokens?: number | null
+  completionTokens?: number | null
+  totalTokens?: number | null
+  estimatedInputTokens: number
+}
+
+export interface RewriteResponse {
+  rewrittenPrompt: string
+  conversationId: string | null
+  externalId?: string | null
+  profileId: string
+  turnCount: number
+  messageCount: number
+  tier: QualityTier
+  provider: string
+  model: string
+  contextCompacted: boolean
+  usage: UsageMeta
+  requestId: string
+  latencyMs: number
+}
+
+export interface AppendMessageRequest {
+  role: MessageRole
+  content: string
+  metadata?: Record<string, unknown> | null
+}
+
+export interface AppendMessagesResponse {
+  conversationId: string
+  appendedCount: number
+  turnCount: number
+  messageCount: number
+  totalTokensEst: number
+  messages: ConversationMessage[]
+}

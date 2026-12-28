@@ -82,6 +82,10 @@ class MockProvider(LLMProvider):
             return f"[mock translation] {_section(user, 'text') or user}"
         if task == "next_question":
             return _next_question(user)
+        if task == "developer_rewrite":
+            return _developer_rewrite(user)
+        if task == "summarize":
+            return _summarize(user)
         return _generate(user)
 
 
@@ -181,3 +185,40 @@ def _generate(brief: str) -> str:
         "Return only the finished result, clearly structured, with no preamble.",
     ]
     return "\n".join(parts)
+
+
+def _developer_rewrite(brief: str) -> str:
+    """Deterministic rewrite matching developer-profile instruction style (no forced Role/Task)."""
+    current = _section(brief, "current_user_prompt") or brief.strip()
+    history = _section(brief, "conversation_history")
+    summary = _section(brief, "conversation_summary")
+    context = _section(brief, "runtime_context")
+
+    lowered = current.lower()
+    if lowered in {"hi", "hello", "hey", "hallo"}:
+        return current
+
+    parts = [current]
+    if history:
+        turns = re.findall(r"<(?:user_raw|assistant_reply)>(.*?)</(?:user_raw|assistant_reply)>", history, re.S)
+        if turns:
+            recent = " | ".join(" ".join(t.split())[:110] for t in turns[-2:])
+            parts.append(f"(Continuing from earlier context: {recent})")
+    elif summary:
+        parts.append(f"(Continuing from earlier summary: {' '.join(summary.split())[:180]})")
+    if context:
+        compact_ctx = " ".join(context.split())[:180]
+        parts.append(f"[context: {compact_ctx}]")
+    return " ".join(parts)
+
+
+def _summarize(brief: str) -> str:
+    """Deterministic rolling summary for tests and offline dev."""
+    existing = _section(brief, "conversation_summary") or ""
+    history = _section(brief, "conversation_history") or ""
+    lines = [ln.strip() for ln in history.splitlines() if ln.strip()]
+    kept = []
+    if existing:
+        kept.append(existing[:600])
+    kept.extend(lines[:20])
+    return "\n".join(kept)[:1800] or "Earlier conversation turns."

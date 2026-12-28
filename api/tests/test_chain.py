@@ -101,7 +101,13 @@ def test_one_shared_deadline_for_the_whole_chain():
 
 
 def test_each_provider_gets_only_its_own_request_fields():
-    llm, calls = chain([httpx.Response(429)], [reply("ok")])
+    clock = Clock()
+    calls: list = []
+    providers = [
+        fake("groq", [httpx.Response(429)], calls, clock, model="qwen/qwen3.8-27b"),
+        fake("openrouter", [reply("ok")], calls, clock, model="vendor/model:free"),
+    ]
+    llm = ChainProvider(providers, deadline_seconds=25, clock=clock)
     llm.complete("next_question", "S", "U")
     (_, groq_body, groq_headers), (_, or_body, or_headers) = calls
 
@@ -110,10 +116,42 @@ def test_each_provider_gets_only_its_own_request_fields():
     assert "x-title" not in groq_headers
     assert groq_headers["authorization"] == f"Bearer {FAKE_KEYS['groq']}"
 
-    assert or_body["models"] == ["m", "backup/model:free"] and "reasoning_effort" not in or_body
+    assert or_body["models"] == ["vendor/model:free", "backup/model:free"] and "reasoning_effort" not in or_body
     assert or_headers["x-title"] == "Promtier"
     assert or_headers["authorization"] == f"Bearer {FAKE_KEYS['openrouter']}"
     assert groq_body["response_format"] == or_body["response_format"] == {"type": "json_object"}
+
+
+def test_non_reasoning_groq_model_omits_reasoning_flags():
+    clock = Clock()
+    calls: list = []
+    groq = fake("groq", [reply("ok")], calls, clock, model="llama-3.3-70b-versatile")
+    assert groq.complete("generate", "S", "U") == "ok"
+    _, body, _ = calls[0]
+    assert "reasoning_effort" not in body
+    assert "include_reasoning" not in body
+
+
+def test_chain_falls_through_on_413_and_skips_too_small_provider():
+    clock = Clock()
+    calls: list = []
+    providers = [
+        fake("groq", [httpx.Response(413)], calls, clock, model="qwen/qwen3.8-27b"),
+        fake("openrouter", [reply("from openrouter")], calls, clock, model="vendor/model:free"),
+    ]
+    llm = ChainProvider(providers, deadline_seconds=25, clock=clock)
+    assert llm.complete("generate", "S", "U") == "from openrouter"
+    assert [c[0] for c in calls] == ["groq", "openrouter"]
+
+    calls.clear()
+    providers2 = [
+        fake("groq", [reply("never called")], calls, clock, model="qwen/qwen3.8-27b"),
+        fake("openrouter", [reply("routed direct")], calls, clock, model="vendor/model:free"),
+    ]
+    llm2 = ChainProvider(providers2, deadline_seconds=25, clock=clock)
+    res = llm2.complete_with_meta("developer_rewrite", "S", "U", estimated_input_tokens=20_000)
+    assert res.text == "routed direct"
+    assert [c[0] for c in calls] == ["openrouter"]
 
 
 def test_parse_chain_keeps_colons_in_model_names():
@@ -153,6 +191,9 @@ def test_health_shows_the_chain_but_no_keys(client, monkeypatch):
     res = client.get("/api/health")
     assert res.json() == {
         "status": "ok",
+        "version": "2.0.0",
+        "storage": "memory",
+        "auth": "local",
         "provider": "chain",
         "chain": [{"provider": "openrouter", "model": "vendor/model:free"}],
     }

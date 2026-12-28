@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+.pytest_cache
+.ruff_cache
+.vscode
+frontend
+docs
+supabase
+api/.venv
+api/tests
+**/__pycache__
+**/*.pyc
+*.tsbuildinfo

@@ -6,29 +6,35 @@ The technical side: how the code is organised, how to test it, and the design sy
 ```
 frontend/             React + Vite + TypeScript + Tailwind v4
   src/types.ts        request/response types (mirror of api/schemas.py: change both together)
-  src/api/client.ts   typed calls to the backend; failures throw ApiError
-  src/content/        all page copy as data (how it works, examples, mode names): edit text here
+  src/api/client.ts   typed calls to the anonymous backend; failures throw ApiError
+  src/api/devClient.ts typed calls to /api/auth/* and /api/dev/* (Bearer JWT)
+  src/developers/     /developers console (Auth, Profiles, API Keys, Playground)
+  src/content/        all page copy as data (how it works, examples, mode names, errors)
   src/components/     page sections, shared UI (ui/ controls), toast/ (ToastProvider + useToast)
-  src/hooks/          custom hooks: useGenerate (the /generate call; latest request wins), useInterview,
-                      useNativeFlow, useModeParam (?mode=), useDraft, useRecentPrompts, useStreamReveal
+  src/hooks/          useAuth, useRouteView, useGenerate, useInterview, useNativeFlow,
+                      useModeParam (?mode=), useDraft, useRecentPrompts, useStreamReveal
   src/lib/            plain helpers: storage.ts (safe localStorage), text.ts
-  src/modes/          one component per input mode
+  src/modes/          one component per anonymous input mode
   src/test/setup.ts   test setup; tests sit next to their code as *.test.ts(x)
   public/             static files served as-is (favicon.svg)
-  e2e/                Playwright responsive check (npm run e2e); playwright.config.ts
+  e2e/                Playwright responsive & CSP check (npm run e2e); playwright.config.ts
   eslint.config.js    lint rules; .prettierrc is the formatting style
-api/                  FastAPI (Python), in Vercel's Python layout
-  index.py            the app: routers under /api, error handlers, CORS, /api/health
-  schemas.py          Pydantic models for every request/response (the API contract)
-  errors.py           AppError and the {"error": {"code", "message"}} handlers
-  middleware.py       request size cap (413) and security headers on every response
-  ratelimit.py        per-IP rate limit for the AI routes (RATE_LIMIT_* env vars)
-  engine.py           the prompt engine; the only code that calls the LLM provider
-  routes/             thin routers: generate, next_question, translate
-  llm/                LLMProvider, the mock, openai_compat.py (OpenRouter, Groq, ...), chain.py, get_provider()
-  prompts/            the system prompt for each task: generate, next_question, translate
-  tests/              pytest tests; conftest.py has the shared `client` fixture
+api/                  FastAPI (Python 3.12), Vercel Python + optional Docker/Railway
+  index.py            app wiring: CORS outside body-size limit, security headers, routers, /api/health
+  schemas.py          Pydantic v2 models (camelCase JSON) mirrored by frontend/src/types.ts
+  errors.py           AppError + uniform {"error": {"code", "message", "requestId"}} handlers
+  middleware.py       path-aware size caps (64KB/256KB/4MB), X-Request-Id, security headers
+  ratelimit.py        thread-safe per-IP & per-API-key sliding-window limiters
+  context_window.py   token estimation, JSON context validation, rolling compaction
+  engine.py           prompt engine: anonymous flows + 3-tier isolated developer rewrite
+  auth/               API key hashing (SHA-256), Supabase/Local auth providers, FastAPI deps
+  storage/            Store ABC, MemoryStore (tests/offline), SupabaseStore (PostgREST + RPC)
+  routes/             generate, next_question, translate, auth, dev_services, dev_console, v1
+  llm/                LLMProvider, MockProvider, OpenAICompatProvider, token-aware ChainProvider
+  prompts/            system prompts: generate, next_question, translate, developer_rewrite, summarize
+  tests/              pytest tests (isolated from Supabase via conftest.py)
   requirements-dev.txt  test and lint tools (pytest, httpx, ruff); never deployed
+supabase/             Supabase config + SQL migrations (0001_promtier_v2.sql)
 pyproject.toml        ruff and pytest settings
 .github/workflows/    ci.yml: lint, tests and build on every push and PR to main
 docs/PLAN.md          the phases, short version
@@ -77,6 +83,6 @@ Warm dark theme with the prompt on a paper panel: Newsreader headlines, Inter UI
 
 ## Notes
 - **LLM:** `LLM_PROVIDER` picks `mock`, `openrouter` (one OpenAI-compatible API) or `chain` (several tried in order); all implement the `LLMProvider` interface. The system prompts are `api/prompts/*.md`. See [docs/LLM.md](LLM.md).
-- **Database:** Supabase isn't used in v1 (no accounts or history). It would be added later for saved prompts.
-- **Deploy:** live at https://promtier.vercel.app; the steps, env vars, smoke checklist and rollback are in [docs/DEPLOY.md](DEPLOY.md).
-- **Rate limiting:** 20 AI requests per minute per IP by default (`RATE_LIMIT_PER_MINUTE`). The in-memory limiter suits local dev; a public deploy needs a shared store (see DEPLOY.md).
+- **Database:** Supabase (Auth + Postgres + RLS + transactional RPCs over HTTPS) powers developer accounts, custom guideline profiles, hashed API keys, persistent multi-turn conversations, and usage logs. Anonymous UI modes never touch the database.
+- **Deploy:** live at https://promtier.vercel.app; see [docs/DEPLOY.md](DEPLOY.md) for Vercel + Supabase env vars and the optional Railway Dockerfile.
+- **Rate limiting:** 20 req/min per IP on anonymous UI AI routes (`RATE_LIMIT_PER_MINUTE`), 10 req/min per IP on auth signup/signin (`AUTH_RATE_LIMIT_PER_MINUTE`), and per-API-key configurable limits (default 60 req/min, `DEV_RATE_LIMIT_PER_MINUTE`) on `/api/v1/*`. Thread-safe in-memory sliding window.

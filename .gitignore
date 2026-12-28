@@ -10,3 +10,6 @@ __pycache__/
 # Playwright output (npm run e2e): screenshots and test results, regenerated on every run.
 frontend/e2e/screenshots/
 frontend/e2e/.results/
+
+# Supabase CLI temporary link files.
+supabase/.temp/

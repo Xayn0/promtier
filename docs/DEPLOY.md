@@ -1,98 +1,63 @@
-# Deploying Promtier to Vercel
+# Deploying Promtier 2.0
 
-Promtier runs at https://promtier.vercel.app. This is the checklist used to deploy it, and to
-redeploy or set up another instance. One Vercel project serves both halves from one domain: the
-React build as static files, and the FastAPI app in `api/` as a Python serverless function under
-`/api`.
+Promtier runs live on **Vercel** (`https://promtier.vercel.app`) backed by **Supabase** (Auth + Postgres + RLS + transactional SQL RPCs over HTTPS). A `Dockerfile` + `railway.json` are also included in the repo if you ever want to host the FastAPI backend separately on Railway (for example, once a free-tier slot opens or on a paid plan).
 
 ## What's already set up in the repo
 
 - `vercel.json`
-  - `buildCommand`: `cd frontend && npm ci && npm run build`, and `outputDirectory`: `frontend/dist`.
-  - `functions` → `api/index.py`: up to 30 s per request (AI calls can be slow); tests, the
-    venv and caches are left out of the bundle.
-  - `rewrites`: every `/api/...` request goes to the FastAPI app (`api/index.py`).
-  - `headers`: the security headers for the whole site (CSP, nosniff, Referrer-Policy,
-    X-Frame-Options, Permissions-Policy, HSTS). `npm run e2e` checks that the CSP doesn't
-    break the production build (`frontend/e2e/csp.spec.ts`).
-- `.python-version`: Python 3.12, the same version CI tests with.
-- `api/requirements.txt`: pinned dependencies for the function.
-- `.env.example`: every environment variable, with comments.
+  - Serves `frontend/dist` as static assets and routes `/api/*`, `/docs`, `/openapi.json`, and `/redoc` to `api/index.py` (max 30 s per request).
+  - Keeps strict CSP headers on `/(.*)` and relaxes script/style CSP strictly on `/docs` so Swagger UI renders cleanly.
+- `supabase/migrations/0001_promtier_v2.sql`
+  - Creates `profiles`, `api_keys`, `conversations`, `conversation_messages`, and `api_usage_logs` with full owner-scoped RLS policies, a `before delete` trigger revoking pinned keys when a profile is deleted, and `service_role`-only transactional RPC functions (`append_conversation_messages`, `reset_conversation_messages`, `update_conversation_summary`, `rotate_api_key`).
+- `Dockerfile`, `.dockerignore`, `railway.json`
+  - Ready-to-deploy Python 3.12 container running `uvicorn api.index:app --workers 1` (single worker preserves in-memory per-IP/per-key rate-limit consistency).
 
-## 1. Before the first deploy
+## Environment Variables (Vercel → Settings → Environment Variables)
 
-1. CI is green on `main` (GitHub → Actions).
-2. The LLM step is done (it is): OpenRouter works locally with your key in `.env`. For real users the free tier (~50 requests a day per account) is too small; see [LLM.md](LLM.md).
-3. Decide the rate-limit backend (see step 4 below). For a first private test, `memory` is OK.
-4. Make sure nothing secret is in git: `git log -p | grep -iE "api[_-]?key|secret|token"` should
-   only show empty placeholders. `.env` is gitignored and has never been committed.
+Set these for **Production** (and Preview if testing developer features on previews). Never commit real values.
 
-## 2. Import the project in Vercel
-
-1. vercel.com → Add New → Project → Import `Xayn0/promtier` (grant Vercel access to that repo only).
-2. Framework preset: **Other**. Root directory: the repo root (leave it empty). Build and output
-   settings come from `vercel.json`; leave the overrides off.
-3. Don't deploy yet: open Environment Variables first (step 3), then deploy.
-
-## 3. Environment variables (Settings → Environment Variables)
-
-Set these for **Production** and **Preview**. Never put them in the code or in the frontend.
-
-| Variable | Value |
+| Variable | Value / Purpose |
 | --- | --- |
-| `LLM_PROVIDER` | `chain` (or `openrouter` for one provider; `mock` only for a dry run) |
+| `LLM_PROVIDER` | `chain` |
 | `LLM_CHAIN` | `groq:qwen/qwen3.8-27b,groq:openai/gpt-oss-120b,openrouter:nvidia/nemotron-3.5-super-vl:free` |
-| `GROQ_API_KEY` | a Groq key made for Vercel (`gsk_...`) |
-| `LLM_API_KEY` | OpenRouter's key (`sk-or-v1-...`), a separate one for Vercel |
-| `LLM_BASE_URL` | `https://openrouter.ai/api/v1` (the default if empty) |
-| `LLM_MODEL` | the model name, see [LLM.md](LLM.md) |
-| `LLM_FALLBACK_MODELS` | optional, comma-separated backup models |
-| `ALLOWED_ORIGINS` | the deployed URL(s), comma-separated, e.g. `https://promtier.vercel.app`. Never `*` |
-| `RATE_LIMIT_PER_MINUTE` | `20` (AI requests per minute per IP; `0` turns it off) |
-| `RATE_LIMIT_BACKEND` | `memory` for now, `upstash` once it exists (below) |
+| `GROQ_API_KEY` | Groq API key (`gsk_...`) |
+| `LLM_API_KEY` | OpenRouter API key (`sk-or-v1-...`) |
+| `LLM_FALLBACK_MODELS` | optional backup models for OpenRouter |
+| `LLM_CHAIN_FAST` / `LLM_CHAIN_BALANCED` / `LLM_CHAIN_QUALITY` | optional per-tier chains for Developer API (unset tiers reuse `LLM_CHAIN`) |
+| `MODEL_CONTEXT_WINDOWS` | optional overrides like `openrouter:google/gemini-2.5-flash=1000000` |
+| `GROQ_MAX_INPUT_TOKENS` | optional input-token routing threshold for Groq free tier (default `6000`) |
+| `SUPABASE_URL` | **Required for Developer Console & `/api/v1/*`** (`https://<ref>.supabase.co`) |
+| `SUPABASE_ANON_KEY` | **Required for Developer Console & `/api/v1/*`** |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Required for Developer Console & `/api/v1/*`** (server-side only!) |
+| `ALLOW_IMMEDIATE_SIGNUP` | `true` (default) to confirm accounts immediately, or `false` for email confirmation |
+| `PUBLIC_API_BASE_URL` | optional, e.g. `https://promtier.vercel.app` (shown in `/api/health` & `/developers`) |
+| `ALLOWED_ORIGINS` | `https://promtier.vercel.app` (never `*`) |
+| `RATE_LIMIT_PER_MINUTE` | `20` (anonymous UI AI routes per IP) |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | `10` (auth signup/signin per IP) |
+| `DEV_RATE_LIMIT_PER_MINUTE` | `60` (default per-API-key limit on newly created keys) |
 
-Vercel sets `VERCEL=1` itself; the rate limiter uses it to trust `X-Forwarded-For`.
+> **Fail-closed safety on Vercel:** If `VERCEL=1` and the three `SUPABASE_*` vars are not set yet, anonymous UI routes keep working normally, `/api/health` reports `"storage": "unconfigured"`, and `/api/auth/*`, `/api/dev/*`, `/api/v1/*` return `503 database_not_configured` instead of silently storing data in ephemeral serverless RAM.
 
-## 4. Choosing the rate-limit backend
+## Supabase Setup
 
-- `memory` counts requests inside one function instance. On Vercel, requests are spread over
-  many short-lived instances, each starting with empty memory, so the limit is only partly
-  enforced. Fine for a private preview, not enough for a public launch.
-- `upstash` (to build before a public launch): a hosted Redis that every instance shares.
-  1. Create a free Redis database at upstash.com (or via Vercel's Marketplace integration).
-  2. Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to the Vercel env vars.
-  3. Implement `UpstashRateLimiter` where the TODO is in `api/ratelimit.py`, add its package to
-     `api/requirements.txt`, and set `RATE_LIMIT_BACKEND=upstash`.
+1. Create a Supabase project in `eu-central-1` (project `Promtier`, ref `skfdelfxhkecjgextpvq`, is already provisioned with `0001_promtier_v2.sql` applied).
+2. To apply future migrations:
+   ```bash
+   supabase db push --remote=<project-ref> --yes
+   ```
+3. Copy `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` into Vercel Environment Variables and trigger a redeploy.
 
-## 5. Preview → test → production
+## Optional: Hosting the API Separately on Railway
 
-1. Push to a branch (or open a pull request): Vercel builds a **preview** with its own URL.
-   Add that URL to `ALLOWED_ORIGINS` for Preview if you call the API from elsewhere.
-2. Open the build log and check: the frontend build passed, and the Python function installed
-   `api/requirements.txt` with Python 3.12. If the dependencies were not picked up from `api/`,
-   move or copy `requirements.txt` to the repo root.
-3. Run the smoke checklist below on the preview URL.
-4. Merge to `main`: Vercel deploys to **production**. Run the checklist again there.
+1. Create a Railway project with a free slot and connect this repo (or run `railway up --service api`).
+2. Railway builds `Dockerfile` automatically and health-checks `/api/health`.
+3. Set the same environment variables above plus `ALLOWED_ORIGINS=https://promtier.vercel.app` and `PUBLIC_API_BASE_URL=https://<your-railway-domain>`.
+4. Update `vercel.json` rewrites to proxy `/api/:path*` to `https://<your-railway-domain>/api/:path*`.
 
-## 6. Smoke checklist (after every deploy)
+## Smoke Checklist
 
-- [ ] `https://<url>/api/health` returns `{"status":"ok"}`.
-- [ ] The page loads with the right fonts and colours, and the browser console shows no CSP errors.
-- [ ] Free text: generate a prompt, Copy, Regenerate.
-- [ ] Multiple choice: start a goal, answer two questions, Generate now.
-- [ ] Your language: German in, translate, edit, generate.
-- [ ] Hybrid: a short description asks questions; a detailed one generates straight away.
-- [ ] The prompt shows in Recent, and survives a refresh.
-- [ ] Rapid-fire 21+ generate requests in a minute: the "Too many requests" toast appears.
-- [ ] Response headers (browser DevTools → Network): `content-security-policy`,
-      `strict-transport-security` and `x-content-type-options` on the page; `cache-control: no-store`
-      on `/api/generate`.
-- [ ] The provider's dashboard shows the requests and a sensible cost.
-
-## 7. Rollback
-
-- Vercel → Deployments → pick the last good deployment → **Promote to Production**
-  (or "Instant Rollback"). It's immediate; no rebuild.
-- Then fix on a branch, check the preview, and merge again.
-- If a key leaked: revoke it in the provider's dashboard first, set the new one in Vercel's
-  env vars, and redeploy (env changes only apply to new deployments).
+- [ ] `https://promtier.vercel.app/api/health` returns `200` with `version: "2.0.0"`, `storage: "supabase"`, `auth: "supabase"`.
+- [ ] `https://promtier.vercel.app/` loads anonymously and generates a prompt.
+- [ ] `https://promtier.vercel.app/developers` loads cleanly on desktop and 360px mobile.
+- [ ] `https://promtier.vercel.app/openapi.json` includes `/api/v1/rewrite`.
+- [ ] Create account → create profile → create key → multi-turn `/api/v1/rewrite` + `/messages` → rotate/revoke key → verify old key returns `401`.

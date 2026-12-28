@@ -6,7 +6,26 @@
 import { ApiError } from '../api/client.ts'
 
 export type ErrorCode =
-  'network' | 'rate_limited' | 'payload_too_large' | 'upstream' | 'missing_key' | 'validation' | 'internal' | 'unknown'
+  | 'network'
+  | 'rate_limited'
+  | 'payload_too_large'
+  | 'upstream'
+  | 'missing_key'
+  | 'validation'
+  | 'internal'
+  | 'unknown'
+  | 'unauthorized'
+  | 'invalid_api_key'
+  | 'invalid_credentials'
+  | 'forbidden'
+  | 'not_found'
+  | 'profile_not_found'
+  | 'conversation_not_found'
+  | 'conversation_already_seeded'
+  | 'conflict'
+  | 'email_taken'
+  | 'timeout'
+  | 'database_not_configured'
 
 interface ErrorCopy {
   title: string
@@ -55,6 +74,66 @@ export const ERROR_COPY: Record<ErrorCode, ErrorCopy> = {
     title: 'Something went wrong',
     message: 'Please try again.',
     retry: true,
+  },
+  unauthorized: {
+    title: 'Sign in required',
+    message: 'Your developer session expired or is missing. Sign in again to continue.',
+    retry: false,
+  },
+  invalid_api_key: {
+    title: 'Invalid API key',
+    message: 'This API key is missing, revoked, or no longer valid.',
+    retry: false,
+  },
+  invalid_credentials: {
+    title: 'Wrong email or password',
+    message: 'Check your email and password, then try again.',
+    retry: false,
+  },
+  forbidden: {
+    title: 'Access denied',
+    message: "You don't have permission to perform that action.",
+    retry: false,
+  },
+  not_found: {
+    title: 'Not found',
+    message: "That item couldn't be found. It may have been deleted.",
+    retry: false,
+  },
+  profile_not_found: {
+    title: 'Profile not found',
+    message: "That profile doesn't exist or was already deleted.",
+    retry: false,
+  },
+  conversation_not_found: {
+    title: 'Conversation not found',
+    message: "That conversation doesn't exist or was already deleted.",
+    retry: false,
+  },
+  conversation_already_seeded: {
+    title: 'Conversation already started',
+    message: 'Seed history can only be attached to a new conversation.',
+    retry: false,
+  },
+  conflict: {
+    title: 'Conflict',
+    message: 'That request conflicts with existing data. Refresh and try again.',
+    retry: false,
+  },
+  email_taken: {
+    title: 'Email already registered',
+    message: 'An account with this email already exists. Sign in instead.',
+    retry: false,
+  },
+  timeout: {
+    title: 'Request timed out',
+    message: 'The model took too long to reply. Try again or use a faster tier.',
+    retry: true,
+  },
+  database_not_configured: {
+    title: "Developer accounts aren't set up yet",
+    message: 'Server database credentials are not configured on this deployment yet.',
+    retry: false,
   },
 }
 

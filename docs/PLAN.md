@@ -22,4 +22,11 @@ on every push and pull request to `main`.
 
 **Deploy: done.** Live at https://promtier.vercel.app, set up following [DEPLOY.md](DEPLOY.md).
 
-**What's left:** a shared rate-limit store (Upstash; the in-memory limiter only partly works across serverless instances) and a paid or faster model if the free tiers' daily limits and slow replies get in the way.
+**Promtier 2.0 (dual-use platform): done.**
+- Anonymous UI stays sign-in free at `/`.
+- Developer accounts (Supabase Auth), custom guideline profiles (`outputMode: instruction | structured_prompt`, `languageMode: preserve | english | guideline`, `defaultTier`, `maxContextTokens`), SHA-256 hashed API keys (create, pin, rotate, revoke; profile delete revokes pinned keys).
+- Stateful server-to-server Developer API (`/api/v1/*`) backed by Supabase Postgres + RLS + transactional SQL RPCs (`supabase/migrations/0001_promtier_v2.sql`), rolling context-window compaction (100K–1M target), token-aware `ChainProvider`, 3-tier prompt-injection isolation, fail-closed guideline-leak guard, path-aware body limits (64 KB / 256 KB / 4 MB), thread-safe per-IP & per-API-key rate limiters, and unified `{"error": {"code", "message", "requestId"}}` envelope.
+- Developer Console UI at `/developers` (Auth, Profiles, API keys, Playground).
+- Deployment: Vercel + Supabase (with fail-closed `503 database_not_configured` guard if `SUPABASE_*` vars aren't set yet) plus optional `Dockerfile` + `railway.json` for Railway.
+
+**What's left:** a shared rate-limit store (Upstash; the in-memory limiter only partly works across serverless instances), pasting the three `SUPABASE_*` env vars into Vercel to enable production Developer persistence, and a paid or faster model if free-tier limits get in the way.

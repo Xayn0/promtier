@@ -11,10 +11,19 @@ interface TabsProps<T extends string> {
   value: T
   onChange: (value: T) => void
   idPrefix: string
+  columnsClassName?: string
 }
 
-// A real tablist: arrow keys / Home / End move between tabs. 2x2 grid below sm, one row from sm up.
-export default function Tabs<T extends string>({ label, items, value, onChange, idPrefix }: TabsProps<T>) {
+// A real tablist: arrow keys / Home / End move between tabs. Defaults to a 2x2 grid below sm
+// and one 4-column row from sm up (for ModePicker); callers can pass columnsClassName for 2 or 3 tabs.
+export default function Tabs<T extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  idPrefix,
+  columnsClassName = 'grid-cols-2 sm:grid-cols-4',
+}: TabsProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -43,7 +52,7 @@ export default function Tabs<T extends string>({ label, items, value, onChange, 
     <div
       role="tablist"
       aria-label={label}
-      className="grid grid-cols-2 gap-1 rounded-option border border-line bg-surface-sunken p-1 sm:grid-cols-4"
+      className={`grid gap-1 rounded-option border border-line bg-surface-sunken p-1 ${columnsClassName}`}
     >
       {items.map((item, i) => {
         const selected = item.id === value
@@ -61,7 +70,7 @@ export default function Tabs<T extends string>({ label, items, value, onChange, 
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`min-h-control rounded-sm px-3 text-sm font-medium transition-colors ${
+            className={`min-h-control rounded-sm px-2 text-sm font-medium transition-colors sm:px-3 ${
               selected ? 'bg-surface-raised text-fg' : 'text-fg-muted hover:bg-surface hover:text-fg'
             }`}
           >
